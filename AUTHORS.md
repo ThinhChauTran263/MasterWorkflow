@@ -1,8 +1,8 @@
 # Authors, Experts & Methodologies
 
-Comprehensive factual attribution compiled from **all 205 files** under `D:\VibeCodeProject\Nguyentatlamviec\` (`agent-principles/VN` & `EN` domains `01`–`25`, `agent-workflow/`, `nguyentatlamviec/`, `scripts/`, `.github/`, `.agents/`, and root guides). No `.git` repository exists in this folder, so no commit history was available.
+Factual attribution for the files of this repository (`agent-principles/EN` and `VN` domains `01`–`25`, `agent-workflow/`, `scripts/`, `.github/`, `.agents/`, and root guides). The first survey covered the kit before the rewrite (baseline commit `f2fdb39`); §1a was added with the domain 17 rewrite.
 
-- **54** individual experts directly named in `agent-principles` (`01`–`25`)
+- **57** individual experts directly named in `agent-principles` (`01`–`25`): 54 in §1 and 3 in §1a
 - **9** additional methodology authors traceable via cited books/standards in `agent-workflow` (explicitly marked)
 - **14** cited organizations, engineering teams, and standards (no individual author named)
 - **4** internal/toolkit components with **no external cited author**
@@ -147,11 +147,11 @@ The files in `agent-workflow/` cite the books/methodologies below by organizatio
 
 ## 4. Components Without an External Cited Author
 
-After inspecting all 205 files across `agent-principles/`, `agent-workflow/`, `nguyentatlamviec/`, `scripts/`, `.github/`, `.agents/`, and root guides, the following components have **no external author cited anywhere in the repository**:
+Across `agent-principles/`, `agent-workflow/`, `scripts/`, `.github/`, `.agents/`, and root guides, the following components have **no external author cited anywhere in the repository**:
 
-- **Hard Locks `HL-1`–`HL-8`** (`AGENTS.md`, `AGENTS.en.md`, `01`–`25`, `scripts/verify-principle-tags.sh`, `.github/workflows/agent-quality-gates.yml`): PRE-FLIGHT CHECK, VIOLATION DETECTOR, HARD STOP, Principle File SHA-256 Checksum, Independent Verifier Contract, NO FAKE CODE / NO HASH CODE, NO GIVING UP, REAL EVIDENCE ONLY.
-- **Principle Tag Linter & CI Gate** (`scripts/verify-principle-tags.sh`, `.github/workflows/agent-quality-gates.yml`): `@principles-v1` tag verification, HL-4 checksum check, and HL-6 diff scan.
-- **Workflow Gate Wrappers & Exit-Code Contract** (`agent-workflow/commands/*.sh`, `agent-workflow/checks/*.sh`, `.github/workflows/master-gate.yml`): `0`/`1`/`2` exit-code contract and built-in self-test harness (`checks/test.sh`).
-- **Role Catalog & 6-Part Prompt Template** (`roles-catalog*.md`, `prompt-template*.md`): 47 IT role definitions and bilingual prompt examples.
+- **Hard Locks `HL-1`–`HL-8`** (single spec in `agent-principles/<LANG>/AGENTS.master.md` §5, installed as `AGENTS.md`; survival lines in `01`–`25`; `scripts/verify-principle-tags.sh`, `scripts/check-kit.sh`, `.github/workflows/agent-quality-gates.yml`): Session declaration (PRE-FLIGHT CHECK), Rule check (VIOLATION DETECTOR), Fix, retry or stop (HARD STOP + NO GIVING UP), Principle integrity via git, Independent verifier (tier L), No unfinished code committed (NO FAKE CODE), Real evidence or NOT VERIFIED (REAL EVIDENCE ONLY).
+- **Principle Kit Checks & CI Gate** (`scripts/verify-principle-tags.sh`, `scripts/check-kit.sh`, `scripts/test-kit.sh`, `scripts/principles-report.py`, `scripts/install-principles.sh`/`.ps1`, `.github/workflows/agent-quality-gates.yml`): `@principles-v2` tag, survival block, rule ID and EN/VN parity checks, installer `--check`, adapter and mapping checks, and the HL-6 diff scan.
+- **Workflow Gate Wrappers & Exit-Code Contract** (`agent-workflow/commands/*.sh`, `agent-workflow/checks/*.sh`, `agent-workflow/.github/workflows/master-gate.yml`): `0`/`1`/`2` exit-code contract and built-in self-test harness (`checks/test.sh`).
+- **Role Catalog & Prompt Template** (`roles-catalog.md`, `prompt-template.md` in each language set): 47 IT role definitions and prompt examples.
 
-*Exhaustive search note: `nguyentatlamviec/` (legacy folder) and `.agents/rules/` contain earlier/mirrored copies of the same 25 domains with no additional cited authors beyond the entries above.*
+*Search note: `.agents/rules/` is the installed copy of `agent-principles/EN` and cites no additional authors beyond the entries above.*
