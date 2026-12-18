@@ -1,0 +1,6 @@
+---
+description: "CI/CD & infra — CI, deploy, env, infra"
+globs: ".github/workflows/**, **/.gitlab-ci.yml, **/*.tf, **/infra/**, **/deploy/**, **/k8s/**, **/helm/**"
+alwaysApply: false
+---
+@.agents/rules/04-devops.md

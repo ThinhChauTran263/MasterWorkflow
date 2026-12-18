@@ -1,0 +1,6 @@
+---
+description: "Backend — services, domain logic, jobs, CLI"
+globs: "**/server/**, **/backend/**, **/api/**, **/services/**, **/*.go, **/*.java, **/*.cs, **/*.rb, **/*.php"
+alwaysApply: false
+---
+@.agents/rules/02-backend.md

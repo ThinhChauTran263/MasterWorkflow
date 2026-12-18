@@ -1,0 +1,6 @@
+---
+description: "Docker — Dockerfile, compose, containers"
+globs: "**/Dockerfile*, **/*compose*.yml, **/*compose*.yaml, **/.dockerignore"
+alwaysApply: false
+---
+@.agents/rules/05-docker.md

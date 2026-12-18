@@ -1,0 +1,5 @@
+---
+description: "Observability — logs, metrics, traces, alerts, SLOs"
+alwaysApply: false
+---
+@.agents/rules/16-observability.md

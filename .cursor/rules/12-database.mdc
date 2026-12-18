@@ -1,0 +1,6 @@
+---
+description: "Database — schemas, queries, indexes, transactions"
+globs: "**/migrations/**, **/*.sql, **/*.prisma"
+alwaysApply: false
+---
+@.agents/rules/12-database.md

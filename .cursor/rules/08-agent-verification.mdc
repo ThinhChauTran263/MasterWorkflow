@@ -1,0 +1,5 @@
+---
+description: "Verifier — Verify, tier L"
+alwaysApply: false
+---
+@.agents/rules/08-agent-verification.md

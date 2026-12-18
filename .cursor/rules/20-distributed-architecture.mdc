@@ -1,0 +1,5 @@
+---
+description: "Distributed systems — microservices, queues, retries, idempotency, consensus"
+alwaysApply: false
+---
+@.agents/rules/20-distributed-architecture.md

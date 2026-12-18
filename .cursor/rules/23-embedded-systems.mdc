@@ -1,0 +1,6 @@
+---
+description: "Embedded — RTOS, HAL, DMA, ISRs, tight memory"
+globs: "**/*.ino, **/*.ld, **/firmware/**, **/platformio.ini"
+alwaysApply: false
+---
+@.agents/rules/23-embedded-systems.md

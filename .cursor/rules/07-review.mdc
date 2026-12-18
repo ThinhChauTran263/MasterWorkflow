@@ -1,0 +1,5 @@
+---
+description: "Review — commit, stacked PRs, PR description"
+alwaysApply: false
+---
+@.agents/rules/07-review.md

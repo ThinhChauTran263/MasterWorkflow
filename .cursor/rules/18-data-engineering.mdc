@@ -1,0 +1,6 @@
+---
+description: "Data — pipelines, batch/stream, data schemas"
+globs: "**/dags/**, **/pipelines/**, **/etl/**, **/dbt_project.yml"
+alwaysApply: false
+---
+@.agents/rules/18-data-engineering.md

@@ -1,0 +1,6 @@
+---
+description: "UI/UX — layout, tokens, empty/loading/error states"
+globs: "**/*.css, **/*.scss, **/tokens/**, **/theme/**"
+alwaysApply: false
+---
+@.agents/rules/10-ui-ux.md

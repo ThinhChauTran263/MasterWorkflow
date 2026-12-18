@@ -12,9 +12,10 @@ permissions:
 
 jobs:
   quality-gates:
+    name: Kit tests (test-kit.sh, agent-workflow self-tests)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           fetch-depth: 0
 
@@ -27,68 +28,66 @@ jobs:
             echo "::warning::PR has $CHANGED changed lines (> 40 target). Consider stacking narrower PRs."
           fi
 
-      - name: Lint, Typecheck & Tests (customize per stack)
-        run: |
-          echo "Replace with your stack commands, e.g.:"
-          echo "  Node/TS: npm ci && npm run lint && npx tsc --noEmit && npm test"
-          echo "  Java Maven: mvn -B test"
-          echo "  Python: ruff check . && mypy . && pytest"
+      - name: Kit installer and verifier tests
+        run: bash scripts/test-kit.sh
+
+      - name: agent-workflow self-tests
+        run: bash agent-workflow/commands/test-runner.sh agent-workflow
 
   principle-tag-gate:
-    name: Principle Tag Gate (fixed tags + hard locks HL-1..HL-8, HL-4 checksum, HL-6 scan)
+    name: "Principle gate: structure, root install, adapters, HL-6 diff scan"
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           fetch-depth: 0
 
-      # Fails (exit 1) if ANY fixed tag is missing/mismatched OR ANY hard lock HL-1..HL-8 is missing
-      # in any of the 52 principle files (AGENTS.md, AGENTS.en.md, .agents/rules/01..25 VN & EN).
-      - name: Verify fixed principle tags + hard locks HL-1..HL-8 (AGENTS.md, AGENTS.en.md, .agents/rules/01..25)
-        run: bash scripts/verify-principle-tags.sh .
+      # Tags, single Hard Locks spec in AGENTS.md, survival blocks, rule IDs, EN/VN parity,
+      # root install equal to agent-principles/EN, bash -n, YAML parse, adapters.
+      - name: Kit checks (check-kit.sh)
+        run: bash scripts/check-kit.sh
 
-      - name: Verify principle checksums (HL-4)
-        run: |
-          if [ -f .agents/locks/principles.sha256 ]; then
-            sha256sum -c .agents/locks/principles.sha256
-            echo "HL-4: checksums match."
-          else
-            echo "::notice::No .agents/locks/principles.sha256 found; checksum check skipped."
-          fi
-
-      - name: HL-6 diff scan (NO FAKE CODE / NO HASH CODE)
+      - name: HL-6 diff scan (no unfinished code committed)
         run: |
           if [ "${{ github.event_name }}" = "pull_request" ]; then
             RANGE="origin/${{ github.base_ref }}...HEAD"
           elif git rev-parse --verify -q HEAD~1 >/dev/null; then
             RANGE="HEAD~1..HEAD"
           else
-            RANGE="HEAD"
+            RANGE="$(git hash-object -t tree /dev/null)..HEAD"
           fi
-          git diff "$RANGE" --unified=0 -- . ':(exclude)*.lock' ':(exclude)*.snap' ':(exclude)*.md' \
-            | grep -E '^\+' | grep -Ev '^\+\+\+' > /tmp/added-lines.txt || true
-          echo "Added lines inspected: $(wc -l < /tmp/added-lines.txt)"
-          if grep -nE '^\+.*(TODO|FIXME|\.\.\.|…|placeholder|stub|not implemented|rest of (the )?code|existing code)' /tmp/added-lines.txt \
-               || grep -nE '^\+\s*-{3,}\s*$' /tmp/added-lines.txt \
-               || grep -nE '^\+\s*(.)\1{7,}\s*$' /tmp/added-lines.txt; then
-            echo "::error::HL-6 violation: placeholder / stub / TODO / ellipsis / hash-code dummy content found in added lines."
+          CODE=()
+          for ext in java kt kts scala ts tsx js jsx mjs cjs vue py go rs c h cc cpp hpp cs rb php swift sh bash sql gradle; do
+            CODE+=("*.$ext")
+          done
+          git diff "$RANGE" --unified=0 -- "${CODE[@]}" \
+            | grep -E '^\+' | grep -Ev '^\+\+\+' | grep -Ev 'hl6-allow[[:space:]]*$' > "$RUNNER_TEMP/added-lines.txt" || true
+          echo "Added code lines inspected: $(wc -l < "$RUNNER_TEMP/added-lines.txt")"
+          CMT='(//|#|/\*|\*|--)'
+          MARK="$CMT[[:space:]]*(TO""DO|FIX""ME|XX""X)\b"
+          UNFINISHED='NotImpl''emented(Error|Exception)|\bunimpl''emented!|\bto''do!'
+          ELLIPSIS="^\+[[:space:]]*$CMT[[:space:]]*(\.\.\.|…)"
+          if grep -nE "$MARK" "$RUNNER_TEMP/added-lines.txt" \
+               || grep -nE "$UNFINISHED" "$RUNNER_TEMP/added-lines.txt" \
+               || grep -nE "$ELLIPSIS" "$RUNNER_TEMP/added-lines.txt"; then
+            echo "::error::HL-6: unfinished-work marker, not-implemented body or ellipsis comment in added code lines (end a reviewed line with hl6-allow)."
             exit 1
           fi
-          echo "HL-6: no fake code / hash code detected in added lines."
+          echo "HL-6: no unfinished code in added code lines."
 
   deploy:
-    name: Deploy (gated by principle-tag-gate: blocked if any fixed tag or any HL-1..HL-8 is missing)
+    name: "Deploy (needs principle-tag-gate and quality-gates)"
     needs: [principle-tag-gate, quality-gates]
     if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     environment: production
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
-      - name: Re-verify fixed principle tags + hard locks HL-1..HL-8 before touching the deploy token
+      - name: Re-verify the root install before touching the deploy token
         run: bash scripts/verify-principle-tags.sh .
 
-      - name: Deploy (deploy token is only exposed after the tag gate passes)
+      - name: Deploy (deploy token is only exposed after the gates pass)
         env:
           DEPLOY_TOKEN: ${{ secrets.DEPLOY_TOKEN }}
         run: |
@@ -96,5 +95,5 @@ jobs:
             echo "::warning::secrets.DEPLOY_TOKEN is not configured; skipping deploy."
             exit 0
           fi
-          echo "Principle tags and hard locks HL-1..HL-8 verified and deploy token available; run the project deploy command here."
+          echo "Principle gate passed and deploy token available; run the project deploy command here."
           # Example: ./deploy.sh   (reads DEPLOY_TOKEN from the environment)

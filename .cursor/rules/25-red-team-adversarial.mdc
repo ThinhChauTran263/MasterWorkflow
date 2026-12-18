@@ -1,0 +1,5 @@
+---
+description: "Red team — authorized pentest, fuzzing, bypass, prompt injection, chaos"
+alwaysApply: false
+---
+@.agents/rules/25-red-team-adversarial.md

@@ -1,0 +1,5 @@
+---
+description: "Performance — latency, RAM/CPU, bundle, Core Web Vitals"
+alwaysApply: false
+---
+@.agents/rules/15-performance.md

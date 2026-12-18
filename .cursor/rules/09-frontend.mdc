@@ -1,0 +1,6 @@
+---
+description: "Frontend — components, state, routing, data fetching"
+globs: "**/*.tsx, **/*.jsx, **/*.vue, **/*.svelte"
+alwaysApply: false
+---
+@.agents/rules/09-frontend.md

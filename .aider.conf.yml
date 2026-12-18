@@ -1,1 +1,3 @@
-read: AGENTS.md
+read:
+  - AGENTS.md
+  - .agents/rules/01-general.md

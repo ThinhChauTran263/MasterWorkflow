@@ -1,0 +1,6 @@
+---
+description: "Games (Unity/Unreal/Godot) — game loop, frame time, pooling, profiling"
+globs: "**/*.unity, **/*.prefab, **/*.gd, **/*.tscn, **/*.uproject"
+alwaysApply: false
+---
+@.agents/rules/22-game-development.md

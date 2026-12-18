@@ -9,3 +9,4 @@ AGENTS.local.md
 .env.*
 !.env.example
 .agents/tasks/
+__pycache__/

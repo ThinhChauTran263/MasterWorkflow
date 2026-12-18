@@ -1,0 +1,6 @@
+---
+description: "Accessibility — any UI change, forms, modals, keyboard shortcuts"
+globs: "**/*.html, **/*.tsx, **/*.jsx, **/*.vue"
+alwaysApply: false
+---
+@.agents/rules/11-accessibility.md

@@ -1,0 +1,6 @@
+---
+description: "Security — auth, secrets, input boundaries, permissions, public APIs"
+globs: "**/auth/**, **/security/**, **/.env.example"
+alwaysApply: false
+---
+@.agents/rules/06-security.md

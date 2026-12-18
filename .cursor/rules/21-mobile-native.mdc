@@ -1,0 +1,6 @@
+---
+description: "Native iOS/Android (Swift/SwiftUI/UIKit, Kotlin/Compose) — HIG/Material, native lifecycle"
+globs: "**/*.swift, **/*.m, **/AndroidManifest.xml, **/androidMain/**, **/iosMain/**"
+alwaysApply: false
+---
+@.agents/rules/21-mobile-native.md

@@ -1,0 +1,6 @@
+---
+description: "Cross-platform mobile (React Native/Expo, Flutter, Kotlin Multiplatform) + shared mobile rules — any mobile task, lifecycle, offline"
+globs: "**/app.json, **/app.config.*, **/eas.json, **/metro.config.*, **/pubspec.yaml, **/*.dart, **/commonMain/**"
+alwaysApply: false
+---
+@.agents/rules/17-mobile.md

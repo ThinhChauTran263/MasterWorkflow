@@ -1,0 +1,6 @@
+---
+description: "Testing & TDD — Test phase"
+globs: "**/*.test.*, **/*.spec.*, **/*_test.*, **/test_*.py, **/tests/**, **/__tests__/**, **/e2e/**"
+alwaysApply: false
+---
+@.agents/rules/03-test.md

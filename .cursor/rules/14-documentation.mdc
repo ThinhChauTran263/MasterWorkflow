@@ -1,0 +1,6 @@
+---
+description: "Docs — README, runbooks, API docs, ADRs; docs/scripts/config"
+globs: "**/*.md, docs/**"
+alwaysApply: false
+---
+@.agents/rules/14-documentation.md

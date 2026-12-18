@@ -1,0 +1,6 @@
+---
+description: "API design — REST, GraphQL, gRPC, contracts, error codes"
+globs: "**/openapi*.yaml, **/openapi*.yml, **/openapi*.json, **/*.proto, **/*.graphql"
+alwaysApply: false
+---
+@.agents/rules/13-api-design.md

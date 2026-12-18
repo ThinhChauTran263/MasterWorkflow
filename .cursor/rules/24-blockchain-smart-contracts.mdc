@@ -1,0 +1,6 @@
+---
+description: "Blockchain — Solidity, EVM, audits, fuzzing/invariant testing, DeFi"
+globs: "**/*.sol, **/foundry.toml, **/hardhat.config.*"
+alwaysApply: false
+---
+@.agents/rules/24-blockchain-smart-contracts.md

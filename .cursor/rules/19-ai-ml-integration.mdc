@@ -1,0 +1,5 @@
+---
+description: "AI/ML — prompts, LLM/RAG, vector/graph, evals, guardrails"
+alwaysApply: false
+---
+@.agents/rules/19-ai-ml-integration.md

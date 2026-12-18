@@ -5,6 +5,9 @@ Subcommands:
   inventory --rev REV [--lang EN|VN]  one markdown table row per old item read from REV with `git show`
   sizes --rev REV                     chars, UTF-8 bytes and estimated tokens of the typical load
                                       (AGENTS + 01 + 02-backend), at REV and in the working tree
+  check-adapters                      Kiro steering, Cursor rules, CLAUDE.md, GEMINI.md, Copilot and Aider
+                                      adapters point at the root install; Kiro/Cursor patterns equal the
+                                      AGENTS.md routing patterns
 
 Exit codes: 0 ok, 1 problem (missing file, git error), 2 usage error.
 """
@@ -232,9 +235,122 @@ def cmd_sizes(args):
     return status
 
 
+ROUTING_ROW = re.compile(r"^\|\s*(\d{2})\s*\|\s*(\d{2}-[a-z0-9-]+)\s*\|([^|]*)\|([^|]*)\|([^|]*)\|\s*$")
+
+
+def front_matter(path):
+    """Return (YAML mapping, body) of a file that starts with a --- front matter block."""
+    import yaml
+
+    text = path.read_text(encoding="utf-8").replace("\r\n", "\n")
+    if not text.startswith("---\n") or "\n---\n" not in text[3:]:
+        raise ReportError(f"{path.relative_to(REPO).as_posix()} has no front matter block")
+    head, body = text[4:].split("\n---\n", 1)
+    try:
+        data = yaml.safe_load(head)
+    except yaml.YAMLError as exc:
+        raise ReportError(f"{path.relative_to(REPO).as_posix()} front matter is not valid YAML: {exc}") from exc
+    if not isinstance(data, dict):
+        raise ReportError(f"{path.relative_to(REPO).as_posix()} front matter is not a mapping")
+    return data, body
+
+
+def adapter_errors():
+    """Yield one message per adapter that does not point at the installed rule files."""
+    agents = REPO / "AGENTS.md"
+    if not agents.is_file():
+        yield "AGENTS.md is missing"
+        return
+    rows = {}
+    for line in agents.read_text(encoding="utf-8").splitlines():
+        m = ROUTING_ROW.match(line)
+        if m:
+            rows[m.group(2)] = re.findall(r"`([^`]+)`", m.group(4))
+    rules = sorted(p.stem for p in (REPO / ".agents/rules").glob("[0-9][0-9]-*.md"))
+    if sorted(rows) != rules:
+        yield f"AGENTS.md routing rows {sorted(set(rows) ^ set(rules))} do not match .agents/rules"
+    for slug in rules:
+        ref = f".agents/rules/{slug}.md"
+        patterns = rows.get(slug, [])
+        kiro = REPO / ".kiro/steering" / f"{slug}.md"
+        cursor = REPO / ".cursor/rules" / ("core.mdc" if slug.startswith("01-") else f"{slug}.mdc")
+        for path in (kiro, cursor):
+            if not path.is_file():
+                yield f"missing adapter {path.relative_to(REPO).as_posix()}"
+        if not (kiro.is_file() and cursor.is_file()):
+            continue
+        try:
+            kdata, kbody = front_matter(kiro)
+            cdata, cbody = front_matter(cursor)
+        except ReportError as exc:
+            yield str(exc)
+            continue
+        if f"#[[file:{ref}]]" not in kbody:
+            yield f"{kiro.name}: body does not reference #[[file:{ref}]]"
+        if ref not in cbody:
+            yield f"{cursor.name}: body does not reference {ref}"
+        if slug.startswith("01-"):
+            if kdata.get("inclusion") != "always":
+                yield f"{kiro.name}: 01 must use inclusion: always"
+            if cdata.get("alwaysApply") is not True:
+                yield f"{cursor.name}: 01 must use alwaysApply: true"
+            continue
+        if cdata.get("alwaysApply") is not False:
+            yield f"{cursor.name}: alwaysApply must be false"
+        if not cdata.get("description"):
+            yield f"{cursor.name}: description is missing"
+        if patterns:
+            if kdata.get("inclusion") != "fileMatch":
+                yield f"{kiro.name}: rows with file patterns must use inclusion: fileMatch"
+            if kdata.get("fileMatchPattern") != patterns:
+                yield f"{kiro.name}: fileMatchPattern {kdata.get('fileMatchPattern')} != AGENTS.md patterns {patterns}"
+            globs = [g.strip() for g in str(cdata.get("globs", "")).split(",") if g.strip()]
+            if globs != patterns:
+                yield f"{cursor.name}: globs {globs} != AGENTS.md patterns {patterns}"
+        else:
+            if kdata.get("inclusion") != "auto" or kdata.get("name") != slug or not kdata.get("description"):
+                yield f"{kiro.name}: phase-only rows must use inclusion: auto with name: {slug} and a description"
+            if "globs" in cdata:
+                yield f"{cursor.name}: phase-only rows must not set globs"
+    for name, needles in (("CLAUDE.md", ["@AGENTS.md", "@.agents/rules/01-general.md"]),
+                          ("GEMINI.md", ["@AGENTS.md", "@.agents/rules/01-general.md"]),
+                          (".github/copilot-instructions.md", ["AGENTS.md", ".agents/rules/01-general.md"])):
+        path = REPO / name
+        if not path.is_file():
+            yield f"missing adapter {name}"
+            continue
+        text = path.read_text(encoding="utf-8")
+        for needle in needles:
+            if needle not in text:
+                yield f"{name}: does not reference {needle}"
+    aider = REPO / ".aider.conf.yml"
+    if not aider.is_file():
+        yield "missing adapter .aider.conf.yml"
+    else:
+        import yaml
+
+        read = (yaml.safe_load(aider.read_text(encoding="utf-8")) or {}).get("read")
+        if read != ["AGENTS.md", ".agents/rules/01-general.md"]:
+            yield f".aider.conf.yml read list is {read}, expected [AGENTS.md, .agents/rules/01-general.md]"
+
+
+def cmd_check_adapters(args):
+    errors = list(adapter_errors())
+    for msg in errors:
+        print(f"ADAPTERS FAIL: {msg}", file=sys.stderr)
+    if errors:
+        print(f"ADAPTERS: FAIL ({len(errors)})", file=sys.stderr)
+        return 1
+    count = len(list((REPO / ".agents/rules").glob("[0-9][0-9]-*.md")))
+    print(f"ADAPTERS: OK ({count} roles: Kiro steering, Cursor rules, CLAUDE.md, GEMINI.md, Copilot, Aider)")
+    return 0
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     sub = parser.add_subparsers(dest="command", required=True)
+    chk = sub.add_parser("check-adapters", help="tool adapters point at the installed rule files")
+    chk.set_defaults(func=cmd_check_adapters)
     inv = sub.add_parser("inventory", help="list every old item at REV")
     inv.add_argument("--rev", required=True)
     inv.add_argument("--lang", choices=["EN", "VN"])
