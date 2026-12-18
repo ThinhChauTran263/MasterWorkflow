@@ -8,7 +8,8 @@
 #                                                      stderr and the exit code is 2, which blocks stopping
 # Checks: verify-principle-tags.sh on agent-principles and on the root install, install-principles.sh --check
 # (EN, with adapters), bash -n on every tracked *.sh, PyYAML on every tracked *.yml/*.yaml,
-# principles-report.py check-adapters.
+# principles-report.py check-adapters, and principles-report.py check-mapping when docs/principles-mapping.md
+# and the baseline commit exist.
 set -euo pipefail
 
 KIT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
@@ -80,12 +81,22 @@ adapters() {
   "$PY" scripts/principles-report.py check-adapters
 }
 
+mapping() {
+  [ -n "$PY" ] || { echo "python3/python not found"; return 1; }
+  "$PY" scripts/principles-report.py check-mapping --rev "$BASELINE" docs/principles-mapping.md
+}
 run_check "verify-principle-tags agent-principles" bash scripts/verify-principle-tags.sh agent-principles
 run_check "verify-principle-tags root install" bash scripts/verify-principle-tags.sh .
 run_check "install-principles --check (EN, adapters)" bash scripts/install-principles.sh --lang EN --target . --check --with-adapters
 run_check "bash -n on tracked scripts" bash_syntax
 run_check "PyYAML on tracked YAML" yaml_parse
 run_check "principles-report check-adapters" adapters
+BASELINE=f2fdb39
+if [ -f docs/principles-mapping.md ] && git cat-file -e "$BASELINE" 2>/dev/null; then
+  run_check "principles-report check-mapping (baseline $BASELINE)" mapping
+else
+  echo "KIT-CHECK: NOT VERIFIED: baseline commit not available (check-mapping skipped)"
+fi
 
 if [ "$FAILS" -ne 0 ]; then
   echo "KIT-CHECK: FAIL ($FAILS/$CHECKS checks failed)"

@@ -8,6 +8,9 @@ Subcommands:
   check-adapters                      Kiro steering, Cursor rules, CLAUDE.md, GEMINI.md, Copilot and Aider
                                       adapters point at the root install; Kiro/Cursor patterns equal the
                                       AGENTS.md routing patterns
+  check-mapping --rev REV FILE        the markdown table in FILE (Old ID | Type | Old text | New location |
+                                      Status) lists every EN inventory ID at REV once, with a New location,
+                                      a valid Status and only rule IDs that exist in agent-principles/EN
 
 Exit codes: 0 ok, 1 problem (missing file, git error), 2 usage error.
 """
@@ -181,17 +184,22 @@ def parse_prompt(content):
     return rows
 
 
+def inventory_rows(rev, lang):
+    lab = LABELS[lang]
+    master, children, prompt = lang_files(rev, lang)
+    rows = []
+    for path in children:
+        rows += parse_child(path, git("show", f"{rev}:{path}"), lab)
+    rows += parse_master(git("show", f"{rev}:{master}"), lab)
+    rows += parse_prompt(git("show", f"{rev}:{prompt}"))
+    return rows
+
+
 def cmd_inventory(args):
     langs = [args.lang] if args.lang else ["EN", "VN"]
     print(f"# Old-item inventory at {args.rev}")
     for lang in langs:
-        lab = LABELS[lang]
-        master, children, prompt = lang_files(args.rev, lang)
-        rows = []
-        for path in children:
-            rows += parse_child(path, git("show", f"{args.rev}:{path}"), lab)
-        rows += parse_master(git("show", f"{args.rev}:{master}"), lab)
-        rows += parse_prompt(git("show", f"{args.rev}:{prompt}"))
+        rows = inventory_rows(args.rev, lang)
         print(f"\n## {lang}\n")
         print("| Old ID | Type | Old text | New location | Status |")
         print("|---|---|---|---|---|")
@@ -233,6 +241,88 @@ def cmd_sizes(args):
                 totals[k] += v
         print(f"| {lang} | after | {', '.join(Path(p).name for p in after)} | {totals[0]} | {totals[1]} | {totals[2]} |")
     return status
+
+
+MAPPING_HEADER = ["Old ID", "Type", "Old text", "New location", "Status"]
+MAPPING_STATUS = re.compile(r"^(kept|reworded|merged|moved|split|dropped \(approved: [^,()]+, \d{4}-\d{2}-\d{2}\))$")
+CITED_ID = re.compile(r"(?<![0-9#])([0-9]{2}#(?:[0-9]+|QG))(?![0-9A-Za-z])|\b(HL-[1-8])\b")
+
+
+def table_cells(line):
+    """Split a markdown table row on pipes that are not escaped as \\|."""
+    parts = re.split(r"(?<!\\)\|", line.strip())
+    return [p.strip().replace("\\|", "|") for p in parts[1:-1]]
+
+
+def defined_ids():
+    """Rule IDs defined in agent-principles/EN: bold NN#k / NN#QG in file NN, HL-n in Hard Lock headings."""
+    base = REPO / "agent-principles/EN"
+    ids = set()
+    for path in base.glob("[0-9][0-9]-*.md"):
+        nn = path.name[:2]
+        ids.update(re.findall(rf"\*\*({nn}#(?:[0-9]+|QG))(?![0-9])", path.read_text(encoding="utf-8")))
+    master = base / "AGENTS.master.md"
+    if master.is_file():
+        for line in master.read_text(encoding="utf-8").splitlines():
+            if line.startswith("### HL-"):
+                ids.update(re.findall(r"HL-[1-8]", line.split(".", 1)[0]))
+    return ids
+
+
+def mapping_problems(rev, path):
+    expected = {rid: rtype for rid, rtype, _ in inventory_rows(rev, "EN")}
+    seen = {}
+    problems = []
+    defined = defined_ids()
+    in_table = False
+    for lineno, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+        if not line.startswith("|"):
+            in_table = False
+            continue
+        cells = table_cells(line)
+        if cells == MAPPING_HEADER:
+            in_table = True
+            continue
+        if not in_table or all(set(c) <= set("-: ") for c in cells):
+            continue
+        where = f"{path.name}:{lineno}"
+        if len(cells) != 5:
+            problems.append(f"{where}: row has {len(cells)} cells, expected 5")
+            continue
+        rid, rtype, _, location, status = cells
+        if rid not in expected:
+            problems.append(f"{where}: {rid} is not an inventory ID at {rev}")
+        elif rtype != expected[rid]:
+            problems.append(f"{where}: {rid} type is '{rtype}', inventory says '{expected[rid]}'")
+        if rid in seen:
+            problems.append(f"{where}: {rid} appears twice (first at line {seen[rid]})")
+        seen.setdefault(rid, lineno)
+        if not location:
+            problems.append(f"{where}: {rid} has an empty New location")
+        if not MAPPING_STATUS.match(status):
+            problems.append(f"{where}: {rid} has invalid Status '{status}'")
+        for nn_id, hl_id in CITED_ID.findall(location):
+            cited = nn_id or hl_id
+            if cited not in defined:
+                problems.append(f"{where}: {rid} cites {cited}, which does not exist in agent-principles/EN")
+    problems += [f"{path.name}: inventory ID {rid} is missing" for rid in expected if rid not in seen]
+    return problems, len(expected)
+
+
+def cmd_check_mapping(args):
+    path = Path(args.file)
+    if not path.is_absolute():
+        path = Path.cwd() / path
+    if not path.is_file():
+        raise ReportError(f"{args.file} not found")
+    problems, count = mapping_problems(args.rev, path)
+    for msg in problems:
+        print(f"MAPPING FAIL: {msg}", file=sys.stderr)
+    if problems:
+        print(f"MAPPING: FAIL ({len(problems)} problems)", file=sys.stderr)
+        return 1
+    print(f"MAPPING: OK ({count} items)")
+    return 0
 
 
 ROUTING_ROW = re.compile(r"^\|\s*(\d{2})\s*\|\s*(\d{2}-[a-z0-9-]+)\s*\|([^|]*)\|([^|]*)\|([^|]*)\|\s*$")
@@ -358,6 +448,10 @@ def main(argv=None):
     siz = sub.add_parser("sizes", help="typical load size before/after")
     siz.add_argument("--rev", required=True)
     siz.set_defaults(func=cmd_sizes)
+    chm = sub.add_parser("check-mapping", help="mapping table covers every EN inventory item at REV")
+    chm.add_argument("--rev", required=True)
+    chm.add_argument("file")
+    chm.set_defaults(func=cmd_check_mapping)
     args = parser.parse_args(argv)
     try:
         return args.func(args)
