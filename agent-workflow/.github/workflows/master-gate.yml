@@ -1,0 +1,84 @@
+name: master-gate
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: master-gate-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  WF: agent-workflow
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # pinned
+        with:
+          fetch-depth: 0
+      - name: lint
+        env:
+          DIFF_BASE: ${{ github.event.pull_request.base.sha }}
+        run: bash "$WF/checks/lint.sh" .
+
+  type-check:
+    needs: lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # pinned
+      - name: type-check
+        run: bash "$WF/checks/type-check.sh" .
+
+  test:
+    needs: type-check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # pinned
+      - name: test
+        run: bash "$WF/commands/test-runner.sh" .
+
+  security-scan:
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # pinned
+      - name: security-scan
+        run: bash "$WF/checks/security-scan.sh" .
+
+  dependency-audit:
+    needs: security-scan
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # pinned
+      - name: dependency-audit
+        env:
+          REQUIRE_AUDIT_TOOLS: "0"
+        run: bash "$WF/checks/dependency-audit.sh" .
+
+  deploy-gate:
+    needs: dependency-audit
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # pinned
+        with:
+          fetch-depth: 0
+      - name: deploy-gate
+        env:
+          ROLLBACK_PLAN: agent-workflow/ROLLBACK.md
+        run: bash "$WF/commands/deploy-gate.sh" .
+      - name: upload evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # pinned
+        with:
+          name: deploy-gate-evidence
+          path: .git/agent-workflow-evidence/
+          if-no-files-found: error

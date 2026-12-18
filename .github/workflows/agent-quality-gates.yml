@@ -1,0 +1,100 @@
+name: Agent Quality Gates
+
+on:
+  pull_request:
+    branches: [main, master]
+  push:
+    branches: [main, master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  quality-gates:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: PR size check (warn if > 40 meaningful lines)
+        if: github.event_name == 'pull_request'
+        run: |
+          CHANGED=$(git diff --numstat origin/${{ github.base_ref }}...HEAD -- ':!*lock*' ':!*.snap' | awk '{s+=$1+$2} END {print s+0}')
+          echo "Changed lines: $CHANGED"
+          if [ "$CHANGED" -gt 40 ]; then
+            echo "::warning::PR has $CHANGED changed lines (> 40 target). Consider stacking narrower PRs."
+          fi
+
+      - name: Lint, Typecheck & Tests (customize per stack)
+        run: |
+          echo "Replace with your stack commands, e.g.:"
+          echo "  Node/TS: npm ci && npm run lint && npx tsc --noEmit && npm test"
+          echo "  Java Maven: mvn -B test"
+          echo "  Python: ruff check . && mypy . && pytest"
+
+  principle-tag-gate:
+    name: Principle Tag Gate (fixed tags + hard locks HL-1..HL-8, HL-4 checksum, HL-6 scan)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      # Fails (exit 1) if ANY fixed tag is missing/mismatched OR ANY hard lock HL-1..HL-8 is missing
+      # in any of the 52 principle files (AGENTS.md, AGENTS.en.md, .agents/rules/01..25 VN & EN).
+      - name: Verify fixed principle tags + hard locks HL-1..HL-8 (AGENTS.md, AGENTS.en.md, .agents/rules/01..25)
+        run: bash scripts/verify-principle-tags.sh .
+
+      - name: Verify principle checksums (HL-4)
+        run: |
+          if [ -f .agents/locks/principles.sha256 ]; then
+            sha256sum -c .agents/locks/principles.sha256
+            echo "HL-4: checksums match."
+          else
+            echo "::notice::No .agents/locks/principles.sha256 found; checksum check skipped."
+          fi
+
+      - name: HL-6 diff scan (NO FAKE CODE / NO HASH CODE)
+        run: |
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            RANGE="origin/${{ github.base_ref }}...HEAD"
+          elif git rev-parse --verify -q HEAD~1 >/dev/null; then
+            RANGE="HEAD~1..HEAD"
+          else
+            RANGE="HEAD"
+          fi
+          git diff "$RANGE" --unified=0 -- . ':(exclude)*.lock' ':(exclude)*.snap' ':(exclude)*.md' \
+            | grep -E '^\+' | grep -Ev '^\+\+\+' > /tmp/added-lines.txt || true
+          echo "Added lines inspected: $(wc -l < /tmp/added-lines.txt)"
+          if grep -nE '^\+.*(TODO|FIXME|\.\.\.|…|placeholder|stub|not implemented|rest of (the )?code|existing code)' /tmp/added-lines.txt \
+               || grep -nE '^\+\s*-{3,}\s*$' /tmp/added-lines.txt \
+               || grep -nE '^\+\s*(.)\1{7,}\s*$' /tmp/added-lines.txt; then
+            echo "::error::HL-6 violation: placeholder / stub / TODO / ellipsis / hash-code dummy content found in added lines."
+            exit 1
+          fi
+          echo "HL-6: no fake code / hash code detected in added lines."
+
+  deploy:
+    name: Deploy (gated by principle-tag-gate: blocked if any fixed tag or any HL-1..HL-8 is missing)
+    needs: [principle-tag-gate, quality-gates]
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Re-verify fixed principle tags + hard locks HL-1..HL-8 before touching the deploy token
+        run: bash scripts/verify-principle-tags.sh .
+
+      - name: Deploy (deploy token is only exposed after the tag gate passes)
+        env:
+          DEPLOY_TOKEN: ${{ secrets.DEPLOY_TOKEN }}
+        run: |
+          if [ -z "${DEPLOY_TOKEN:-}" ]; then
+            echo "::warning::secrets.DEPLOY_TOKEN is not configured; skipping deploy."
+            exit 0
+          fi
+          echo "Principle tags and hard locks HL-1..HL-8 verified and deploy token available; run the project deploy command here."
+          # Example: ./deploy.sh   (reads DEPLOY_TOKEN from the environment)

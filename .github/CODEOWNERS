@@ -1,0 +1,11 @@
+# Thay @your-handle bằng GitHub username của chủ repo / Replace with repo owner handle
+/AGENTS.md @your-handle
+/AGENTS.en.md @your-handle
+/CLAUDE.md @your-handle
+/GEMINI.md @your-handle
+/.agents/ @your-handle
+/.cursor/ @your-handle
+/.claude/ @your-handle
+/.github/ @your-handle
+*test* @your-handle
+*spec* @your-handle

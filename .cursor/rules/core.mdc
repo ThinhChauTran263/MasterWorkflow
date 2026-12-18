@@ -1,0 +1,6 @@
+---
+description: Core repository workflow and quality invariants (canonical source in AGENTS.md)
+alwaysApply: true
+---
+Đọc và tuân thủ tuyệt đối toàn bộ quy tắc trong `AGENTS.md` ở thư mục gốc trước khi sửa bất kỳ file nào.
+Read and strictly follow all rules in root `AGENTS.md` before editing any file.

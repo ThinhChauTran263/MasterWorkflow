@@ -1,0 +1,14 @@
+{
+  "hooks": {
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "echo 'Run project lint + typecheck + test before stopping (replace with e.g. npm run check || mvn test)' >&2"
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,11 @@
+# AI coding agent local/personal files (never commit)
+CLAUDE.local.md
+AGENTS.local.md
+.claude/settings.local.json
+.claude/worktrees/
+.cursor/local/
+.agent-logs/
+.env
+.env.*
+!.env.example
+.agents/tasks/
