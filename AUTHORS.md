@@ -54,7 +54,7 @@ Comprehensive factual attribution compiled from **all 205 files** under `D:\Vibe
 | 39 | **Charity Majors** | Co-founder & CTO of Honeycomb; co-author of *Observability Engineering* | Context-rich structured events, high-cardinality debugging | `16-observability` |
 | 40 | **Betsy Beyer** | Lead editor of *Site Reliability Engineering* (Google SRE Book) | 4 Golden Signals (Latency, Traffic, Errors, Saturation), SLOs, Error Budgets, safe deployment/rollback gates | `16-observability`, `agent-workflow` |
 | 41 | **Jake Wharton** | Android & Kotlin engineer (Square, Google, Cash App) | Idiomatic Android/Kotlin, coroutines & structured concurrency, strict thread/memory discipline, leak prevention | `17-mobile`, `21-mobile-native` |
-| 42 | **Paul Hudson** | Creator of *Hacking with Swift*; Swift/iOS author | Idiomatic Swift/iOS, lean declarative UI, safe lifecycle management | `17-mobile` |
+| 42 | **Paul Hudson** | Creator of *Hacking with Swift*; Swift/iOS author | Idiomatic Swift/iOS, lean declarative UI, safe lifecycle management | `17-mobile` (more domain 17 sources: §1a) |
 | 43 | **Joe Reis** | Co-author of *Fundamentals of Data Engineering*; CEO of Ternary Data | Data lifecycle management, data contracts, evolutionary data architecture | `18-data-engineering` |
 | 44 | **Matt Housley** | Co-author of *Fundamentals of Data Engineering*; CTO of Ternary Data | Data lifecycle management, data contracts, evolutionary data architecture | `18-data-engineering` |
 | 45 | **Maxime Beauchemin** | Creator of Apache Airflow & Apache Superset; co-founder & CEO of Preset | Functional Data Engineering: pure, idempotent pipelines, immutable partitions | `18-data-engineering` |
@@ -67,6 +67,45 @@ Comprehensive factual attribution compiled from **all 205 files** under `D:\Vibe
 | 52 | **Elecia White** | Embedded systems consultant; author of *Making Embedded Systems* | Layered firmware (drivers/HAL), datasheet discipline, state machines, real-hardware testing | `23-embedded-systems` |
 | 53 | **Jack Ganssle** | Embedded systems author & lecturer (*The Firmware Handbook*, *The Embedded Muse*) | Reliable firmware (watchdogs, short ISRs, stack overflow prevention) and fault injection testing | `23-embedded-systems`, `25-red-team-adversarial` |
 | 54 | **Dan Guido** | Co-founder & CEO of Trail of Bits | Systematic attacker thinking, risk-based auditing, threat-model-driven red teaming with reproducible PoCs | `24-blockchain-smart-contracts`, `25-red-team-adversarial` |
+
+### 1a. Domain 17 sources: cross-platform mobile (React Native/Expo, Flutter, Kotlin Multiplatform)
+
+Researched for the 17 rewrite (shared mobile rules 17#1-17#6, framework rules 17#7-17#12). Each page was read on 2026-12-18; ideas are paraphrased. Jake Wharton (#41) and Paul Hudson (#42) stay the original 17 experts. Experts 55a-55c are individuals named in `17-mobile`.
+
+| # | Source (author / team) | URL | Idea used | Rule(s) |
+|---|---|---|---|---|
+| 55a | **Andrea Bizzotto** (Code with Andrea; Flutter educator) | https://codewithandrea.com/articles/flutter-app-architecture-riverpod-introduction/ | Four-layer Flutter architecture (data, domain, application, presentation) with clear contracts; controllers handle data/loading/error states | 17#9 |
+| 55b | **Remi Rousselet** (author of Riverpod and provider), via Code with Andrea | https://codewithandrea.com/articles/flutter-app-architecture-riverpod-introduction/ | Riverpod reactive caching and dependency injection | 17#9 |
+| 55c | **Felix Angelov** (author of the bloc library) | https://bloclibrary.dev/architecture/ | Presentation / business logic / data layers; a bloc never listens to another bloc, it gets data from events and injected repositories | 17#9, 17 anti-patterns |
+| R1 | React Native core team (Meta), Performance Overview | https://reactnative.dev/docs/performance | 16.67 ms frame budget; JS thread vs UI thread; profile in release builds; strip `console.*`; native-driver animations; FlashList for large lists | 17#1, 17#7, 17#QG |
+| R2 | React Native core team, Optimizing FlatList Configuration | https://reactnative.dev/docs/optimizing-flatlist-configuration | `keyExtractor`, light memoized items, `renderItem` in `useCallback`, `getItemLayout`, thumbnails, window tuning | 17#7 |
+| R3 | React Native core team, Security | https://reactnative.dev/docs/security | No secret keys in the bundle (server proxy); AsyncStorage is unencrypted; Keychain / Keystore via expo-secure-store or react-native-keychain; no tokens in deep links; OAuth2 + PKCE; no tokens/PII in crash reports | 17#4 |
+| R4 | React Native core team, About the New Architecture | https://reactnative.dev/architecture/landing-page | Synchronous layout in `useLayoutEffect`, concurrent features, automatic batching | 17#8 |
+| R5 | Expo team, SecureStore | https://docs.expo.dev/versions/latest/sdk/securestore/ | Encrypted key-value storage; handle native errors for large values; configured through a config plugin | 17#4 |
+| R6 | Expo team, Continuous Native Generation | https://docs.expo.dev/workflow/continuous-native-generation/ | Native projects generated by Prebuild from app config and config plugins; maintain only the customization definitions | 17#8 |
+| R7 | Expo team, EAS Update runtime versions | https://docs.expo.dev/eas-update/runtime-versions/ | `runtimeVersion` ties an update to a build's native layer; new native code needs a new build; `fingerprint` policy; gradual rollout and rollback | 17#8, 17#QG |
+| R8 | Callstack, The Ultimate Guide to React Native Optimization | https://www.callstack.com/ebooks/the-ultimate-guide-to-react-native-optimization | Measure first: profile JS and native work, startup (cold/warm/hot), memory leaks, bundle size; TTI and FPS as user-facing metrics | 17#7, 17#QG |
+| R9 | Shopify, FlashList | https://shopify.github.io/flash-list/docs/ | FlatList replacement built for the New Architecture, no blank cells | 17#7 |
+| R10 | Software Mansion, React Native Reanimated | https://docs.swmansion.com/react-native-reanimated/docs/fundamentals/glossary | Shared values synchronized between JS and UI threads; animations on the UI thread | 17#7 |
+| F1 | Flutter team (Google), Architecture recommendations | https://docs.flutter.dev/app-architecture/recommendations | UI and data layers, repository pattern, MVVM, no logic in widgets, unidirectional data flow, immutable models, dependency injection, commands | 17#6, 17#9 |
+| F2 | Flutter team, Guide to app architecture | https://docs.flutter.dev/app-architecture/guide | Repositories as single source of truth that never know each other; stateless services, one per data source | 17#6, 17#9 |
+| F3 | Flutter team, Offline-first support | https://docs.flutter.dev/app-architecture/design-patterns/offline-first | Repository merges local and remote data independent of connectivity and is the only place data changes | 17#2, 17#6 |
+| F4 | Flutter team, Performance best practices | https://docs.flutter.dev/perf/best-practices | Cheap `build()`, local `setState`, lazy list builders, no `Opacity`/clipping in animations, no intrinsic passes, no `operator ==` on widgets | 17#10 |
+| F5 | Flutter team, Flutter performance profiling | https://docs.flutter.dev/perf/ui-performance | Profile mode on a physical device, slowest supported device; ~16 ms per frame | 17#10, 17#QG |
+| F6 | Flutter team, Concurrency and isolates | https://docs.flutter.dev/perf/isolates | Move work longer than a frame gap to a helper isolate | 17#10 |
+| F7 | Flutter team, Testing Flutter apps | https://docs.flutter.dev/testing/overview | Many unit and widget tests plus integration tests; patrol for native dialogs | 17#10 |
+| K1 | JetBrains Kotlin team, Recommended KMP project structure | https://kotlinlang.org/docs/multiplatform/multiplatform-project-recommended-structure.html | Entry points in separate modules; separate shared logic from shared UI when an app uses native UI | 17#11 |
+| K2 | JetBrains Kotlin team, Expected and actual declarations | https://kotlinlang.org/docs/multiplatform/multiplatform-expect-actual.html | Interfaces + DI for platform APIs; expect/actual classes are Beta and not recommended where an interface works | 17#11 |
+| K3 | JetBrains Kotlin team, Test your multiplatform app | https://kotlinlang.org/docs/multiplatform/multiplatform-run-tests.html | `commonTest` with `kotlin.test`; `allTests` runs every target; platform tests for platform code | 17#12, 17#QG |
+| K4 | JetBrains Kotlin team, Interoperability with Swift/Objective-C | https://kotlinlang.org/docs/native-objc-interop.html | `suspend` exported as completion handlers (async experimental); undeclared exceptions without `@Throws` terminate the app | 17#12 |
+| K5 | JetBrains Kotlin team, Swift export (docs) and "Swift Export Goes Beta" (blog) | https://kotlinlang.org/docs/native-swift-export.html , https://blog.jetbrains.com/kotlin/2026/12/swift-export-goes-beta/ | Kotlin exposed directly to Swift: suspend as async, flows as AsyncSequence | 17#12 |
+| K6 | JetBrains Kotlin team, Kotlin Multiplatform starter guide | https://kotlinlang.org/docs/multiplatform/shipathon-starter-guide.html | Less interop is better; Compose Multiplatform for the bulk of shared UI | 17#11 |
+| K7 | Google Android team, Kotlin Multiplatform | https://developer.android.com/kotlin/multiplatform | KMP officially supported by Google for sharing business logic between Android and iOS; Compose Multiplatform shares UI | 17#11 |
+| K8 | Touchlab, SKIE | https://skie.touchlab.co/intro , https://skie.touchlab.co/features/ | Compiler plugin: suspend functions and Flows usable from Swift, exhaustive Swift enums for sealed classes | 17#12 |
+| K9 | kotlin-swift-interopedia (svtk), Suspend functions | https://github.com/svtk/kotlin-swift-interopedia/blob/main/docs/coroutines/Suspend%20functions.md | SKIE and KMP-NativeCoroutines add Swift interop with cancellation support | 17#12 |
+| S1 | Google Android team, Make apps more accessible | https://developer.android.com/guide/topics/ui/accessibility/apps | 48dp × 48dp touch targets; text contrast 4.5:1 (3:1 for large text) | 17#5 |
+| S2 | Apple HIG 44 pt minimum, as cited on Apple Developer Forums | https://developer.apple.com/forums/thread/687200 | 44×44pt minimum tappable area | 17#5, 21#1 |
+| S3 | Google Android architecture team, Guide to app architecture | https://developer.android.com/topic/architecture | No state in Activities; persistent data models; single source of truth; UDF | 17#2, 17#6, 21#2 |
 
 ---
 
@@ -92,8 +131,9 @@ The files in `agent-workflow/` cite the books/methodologies below by organizatio
 | **OpenAI** | `<persistence>`, `<output_contract>`, `<completeness_contract>` | `01-general` |
 | **Docker Official Best Practices** | Multi-stage builds, layer caching, `.dockerignore` | `05-docker` |
 | **OWASP (Top 10, ASVS, WSTG)** | Injection/XSS/CSRF/SSRF/access-control defense & web red-team testing checklists | `06-security`, `25-red-team-adversarial` |
-| **Apple HIG Authors** | Human Interface Guidelines (navigation, Dynamic Type, 44×44pt touch targets, VoiceOver) | `21-mobile-native` |
-| **Google Android Architecture Team** | Guide to App Architecture (UI → Domain → Data layers, UDF, ViewModel, Repository SSOT) | `21-mobile-native` |
+| **Apple HIG Authors** | Human Interface Guidelines (navigation, Dynamic Type, 44×44pt touch targets, VoiceOver); shared rule 17#5, pointer from 21#1 | `21-mobile-native`, `17-mobile` |
+| **Google Android Architecture Team** | Guide to App Architecture (UI → Domain → Data layers, UDF, ViewModel, Repository SSOT); shared rule 17#6, pointer from 21#2 | `21-mobile-native`, `17-mobile` |
+| **React Native core team, Expo, Callstack, Shopify, Software Mansion, Flutter team, JetBrains Kotlin team, Google Android KMP team, Touchlab** | Cross-platform mobile rules 17#1-17#12 (sources with URLs in §1a) | `17-mobile` |
 | **Unity Performance Team** | Unity Profiler, Frame/Memory Debugger, GC allocation reduction, object pooling, SRP Batcher | `22-game-development` |
 | **Epic Games (Unreal Docs)** | Gameplay Framework, Unreal Insights, stat commands, LOD & Nanite/Lumen budgets | `22-game-development` |
 | **ARM Official Guides** | Cortex-M NVIC & interrupt priorities, CMSIS, memory map, MPU, low-power modes | `23-embedded-systems` |
