@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# lint.sh [TARGET_DIR] - fitness functions + HL-6 no-fake-code scan + stack linters.
+# lint.sh [TARGET_DIR] - fitness functions + HL-6 no-unfinished-code scan + stack linters.
 # Exit: 0 PASS, 1 CHECK FAIL, 2 GATE BLOCKED (bad target / missing tool).
 set -euo pipefail
 
@@ -15,10 +15,8 @@ MAX_FILE_LINES="${MAX_FILE_LINES:-1500}"
 MAX_FILES="${MAX_FILES:-5000}"
 MAX_DIFF_LINES="${MAX_DIFF_LINES:-800}"
 ALLOW_DIRTY="${ALLOW_DIRTY:-0}"
-# Process-level gates (set by CI on pull_request / by independent verifier)
+# Diff base for the change budget (CI sets the pull_request base SHA)
 : "${DIFF_BASE:=}"
-: "${REQUIRE_REVIEW:=}"
-: "${REVIEW_APPROVED:=}"
 
 FAILS=0
 fail() { echo "LINT: FAIL - $*"; FAILS=$((FAILS + 1)); }
@@ -66,27 +64,33 @@ for f in "${FILES[@]}"; do
   fi
 done
 
-# ---- HL-6: NO FAKE CODE / NO HASH CODE
-# Patterns are assembled from pieces so this script never matches itself.
+# ---- HL-6: no unfinished code committed (code files only; docs, HTML and test doubles are not scanned)
+# Patterns are assembled from pieces so this script never matches itself. Markers count only after a
+# comment token and are case-sensitive; a bare ellipsis is valid syntax, only a comment-only ellipsis line counts.
+# A reviewed exception line ends with hl6-allow.
 T1="TO"; T2="DO"; F1="FIX"; F2="ME"; X1="XX"; X2="X"
-S1="ST"; S2="UB"; H1="HA"; H2="SH"; P1="PLACE"; P2="HOLDER"; N1="Not"; N2="Implemented"
-HL6_WORDS="\b(${T1}${T2}|${F1}${F2}|${X1}${X2}|${S1}${S2}|${H1}${H2}_CODE|${P1}${P2}|YOUR_CODE_${P1}|${N1}${N2}Exception|unimple""mented!|to""do!|unimple""mented|not imple""mented)\b"
-ELL='\.\.\.'
-HL6_ELL="(^|[[:space:]])(/*|//|#|\*|--|<!--)?[[:space:]]*${ELL}[[:space:]]*(\*/|-->)?[[:space:]]*$"
-CODE_EXT='\.(java|kt|kts|scala|ts|tsx|js|jsx|mjs|cjs|vue|py|go|rs|c|h|cc|cpp|hpp|cs|rb|php|swift|sh|bash|sql|gradle)$'
+CMT='(//|#|/\*|^[[:space:]]*\*|--)'
+HL6_MARK="${CMT}.*\b(${T1}${T2}|${F1}${F2}|${X1}${X2})\b"
+HL6_UNFINISHED="\b(NotImpl""ementedError|NotImpl""ementedException)\b|\bunimpl""emented!|\bto""do!"
+HL6_ELL='^[[:space:]]*(//|#|/\*|\*|--)[[:space:]]*(\.\.\.|…)[[:space:]]*(\*/)?[[:space:]]*$'
+HL6_ALLOW='hl6-''allow[[:space:]]*$'
+CODE_EXT='\.(java|kt|kts|scala|ts|tsx|js|jsx|mjs|cjs|vue|py|pyi|go|rs|c|h|cc|cpp|hpp|cs|rb|php|swift|sh|bash|sql|gradle)$'
 hl6_hits=0
+hl6_scan() { # hl6_scan <label> <pattern> <file>
+  local out line
+  if out="$(grep -nEI "$2" "$3" 2>/dev/null | grep -Ev "$HL6_ALLOW")"; then
+    while IFS= read -r line; do echo "LINT: HL-6 $1 $3:$line"; hl6_hits=$((hl6_hits + 1)); done <<< "$out"
+  fi
+  return 0
+}
 for f in "${FILES[@]}"; do
+  [[ "$f" =~ $CODE_EXT ]] || continue
   grep -Iq . "$f" 2>/dev/null || continue
-  if out="$(grep -nEIi "$HL6_WORDS" "$f" 2>/dev/null)"; then
-    while IFS= read -r line; do echo "LINT: HL-6 $f:$line"; hl6_hits=$((hl6_hits + 1)); done <<< "$out"
-  fi
-  if [[ "$f" =~ $CODE_EXT ]]; then
-    if out="$(grep -nEI "$HL6_ELL" "$f" 2>/dev/null)"; then
-      while IFS= read -r line; do echo "LINT: HL-6 ellipsis-st""ub $f:$line"; hl6_hits=$((hl6_hits + 1)); done <<< "$out"
-    fi
-  fi
+  hl6_scan marker "$HL6_MARK" "$f"
+  hl6_scan unfinished "$HL6_UNFINISHED" "$f"
+  hl6_scan ellipsis-comment "$HL6_ELL" "$f"
 done
-if (( hl6_hits )); then fail "HL-6 NO FAKE CODE: $hl6_hits violation(s)"; else info "PASS HL-6 no fake/st""ub code"; fi
+if (( hl6_hits )); then fail "HL-6 no unfinished code: $hl6_hits violation(s)"; else info "PASS HL-6 no unfinished code"; fi
 
 # ---- Executable bits + shebang + bash syntax for workflow scripts
 sh_count=0
@@ -146,7 +150,7 @@ if [[ -f Cargo.toml ]]; then
   else info "note: clippy not available - skipped"; fi
 fi
 
-# ---- Git-level gates: whitespace, diff-size budget, HL-5 review approval
+# ---- Git-level gates: whitespace, diff-size budget
 if git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
   if [[ -n "$DIFF_BASE" ]]; then
     git rev-parse --verify -q "$DIFF_BASE^{commit}" >/dev/null || { echo "LINT: BLOCKED - DIFF_BASE not found: $DIFF_BASE" >&2; exit 2; }
@@ -160,11 +164,6 @@ if git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
     changed="$( { git diff --numstat HEAD; git ls-files --others --exclude-standard | while IFS= read -r u; do [[ -f "$u" ]] && printf '%s\t0\n' "$(wc -l < "$u" | tr -d ' ')"; done; } | awk '{a+=$1; d+=$2} END {print a+d+0}')"
     info "uncommitted changed lines=$changed (budget $MAX_DIFF_LINES)"
     if [[ "$ALLOW_DIRTY" != "1" ]] && (( changed > MAX_DIFF_LINES )); then fail "NASA bounded change: $changed uncommitted lines > $MAX_DIFF_LINES"; fi
-  fi
-  if [[ "$REQUIRE_REVIEW" == "1" ]]; then
-    if [[ "$REVIEW_APPROVED" == "1" ]] || git log -1 --format=%B 2>/dev/null | grep -qE '^Reviewed-by: .+'; then
-      info "PASS HL-5 independent review recorded"
-    else fail "HL-5 independent verifier approval missing (REVIEW_APPROVED=1 or 'Reviewed-by:' trailer)"; fi
   fi
 fi
 

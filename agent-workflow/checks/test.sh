@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
 # test.sh [TARGET_DIR] - HL-8 real evidence: stack tests + built-in pass/fail self-test assertions.
+# Self-tests run only when TARGET_DIR is agent-workflow itself or SELFTEST=1, never with SKIP_SELFTEST=1.
+# A project target without any test suite fails unless ALLOW_NO_TESTS=1. TEST_DIRS adds npm package dirs.
 # Exit: 0 PASS, 1 CHECK FAIL, 2 GATE BLOCKED.
 set -euo pipefail
 
@@ -15,7 +17,7 @@ run_suite() { local name="$1"; shift; SUITES=$((SUITES + 1)); echo "TEST: run $n
 stack_tests() {
   cd "$TARGET_DIR"
   local found=0 d
-  for d in . frontend web client app ui backend server; do
+  for d in . frontend web client app ui backend server ${TEST_DIRS:-}; do
     [[ -f "$d/package.json" ]] || continue
     if node -e "const p=require('./$d/package.json');process.exit(p.scripts&&p.scripts.test?0:1)" 2>/dev/null; then
       found=1
@@ -40,7 +42,10 @@ stack_tests() {
     found=1; has pytest || has python3 || { echo "TEST: BLOCKED - python missing" >&2; exit 2; }
     if has pytest; then run_suite "pytest" pytest -q; else run_suite "pytest" python3 -m pytest -q; fi
   fi
-  (( found )) || echo "TEST: note - no stack test suite detected in target"
+  (( found )) && return 0
+  if [[ "$TARGET_DIR" == "$WF_ROOT" ]]; then echo "TEST: note - no stack test suite in the workflow itself (self-tests below)"
+  elif [[ "${ALLOW_NO_TESTS:-0}" == "1" ]]; then echo "TEST: note - no test suite found (accepted: ALLOW_NO_TESTS=1)"
+  else echo "TEST: FAIL - no test suite found (set ALLOW_NO_TESTS=1 to accept)"; FAILS=$((FAILS + 1)); fi
 }
 
 # ---------------- Built-in self-test assertions (positive + negative)
@@ -80,10 +85,10 @@ self_tests() {
   printf 'public class A { } // %s\n' "TO$(printf 'DO') implement" > "$d/Fake.java"
   assert_exit "HL-6 injected marker caught by lint" nonzero bash "$L" "$d"
 
-  # Negative HL-6: injected ellipsis st""ub in code
+  # Negative HL-6: injected comment-only ellipsis line in a function body
   d="$tmp/ell"; cp -R "$clean" "$d"
-  printf 'def f():\n    %s\n' "$(printf '.%.0s' 1 2 3)" > "$d/st""ub.py"
-  assert_exit "HL-6 injected ellipsis st""ub caught by lint" nonzero bash "$L" "$d"
+  printf 'function f() {\n  // %s\n}\n' "$(printf '.%.0s' 1 2 3)" > "$d/unfinished.js"
+  assert_exit "HL-6 injected comment-only ellipsis caught by lint" nonzero bash "$L" "$d"
 
   # Negative: AGENTS.md budget >= 200 lines
   d="$tmp/big"; cp -R "$clean" "$d"
@@ -141,13 +146,64 @@ self_tests() {
   rc=0; bash "$L" "$tmp/does-not-exist" >/dev/null 2>&1 || rc=$?
   assert_eq "missing target exit code is 2 (GATE BLOCKED)" 2 "$rc"
 
+  # H2: a project without any test suite fails unless explicitly accepted
+  mkdir -p "$tmp/empty"
+  assert_exit "H2 no test suite fails test.sh" nonzero env SELFTEST=0 bash "$WF_ROOT/checks/test.sh" "$tmp/empty"
+  assert_exit "H2 ALLOW_NO_TESTS=1 accepts no test suite" zero env SELFTEST=0 ALLOW_NO_TESTS=1 bash "$WF_ROOT/checks/test.sh" "$tmp/empty"
+
+  # H4: normal code must not trip HL-6 or the sink scan
+  d="$tmp/h4html"; cp -R "$clean" "$d"
+  printf '%s\n' '<input type="email" placeholder="Email">' > "$d/index.html"
+  assert_exit "H4 HTML placeholder attribute passes lint" zero bash "$L" "$d"
+  d="$tmp/h4double"; cp -R "$clean" "$d"
+  printf '%s\n' 'const s = sinon.stub(api, "get");' > "$d/api.test.js"
+  assert_exit "H4 test double in a test file passes lint" zero bash "$L" "$d"
+  d="$tmp/h4proto"; cp -R "$clean" "$d"
+  printf '%s\n' 'class Store(Protocol):' "    def get(self, key: str) -> bytes: $(printf '.%.0s' 1 2 3)" > "$d/proto.py"
+  assert_exit "H4 Python Protocol ellipsis body passes lint" zero bash "$L" "$d"
+  d="$tmp/h4http"; cp -R "$clean" "$d"
+  printf '%s\n' "res.status(501).send(\"Not $(printf 'Implemented')\");" > "$d/server.js"
+  assert_exit "H4 HTTP 501 response string passes lint" zero bash "$L" "$d"
+  d="$tmp/h4regex"; cp -R "$clean" "$d"
+  printf '%s\n' 'const m = /\d+/.exec(input);' > "$d/parse.js"
+  assert_exit "H4 RegExp .exec() method passes security-scan" zero bash "$S" "$d"
+  d="$tmp/h4torch"; cp -R "$clean" "$d"
+  printf '%s\n' 'model.eval()' > "$d/train.py"
+  assert_exit "H4 model.eval() method passes security-scan" zero bash "$S" "$d"
+  d="$tmp/h4eval"; cp -R "$clean" "$d"
+  printf '%s(input);\n' "ev""al" > "$d/run.js"
+  assert_exit "H4 bare dynamic eval call still caught by security-scan" nonzero bash "$S" "$d"
+
+  # setup.sh exit-code contract
+  rc=0; bash "$WF_ROOT/commands/setup.sh" "$tmp/does-not-exist" >/dev/null 2>&1 || rc=$?
+  assert_eq "setup.sh missing target exit code is 2" 2 "$rc"
+  assert_exit "setup.sh on a dir with nothing to install" zero bash "$WF_ROOT/commands/setup.sh" "$tmp/empty"
+
+  # C1: install-hook.sh wires a pre-commit hook that runs the gate from the repo root
+  if command -v git >/dev/null 2>&1; then
+    local repo="$tmp/hookrepo"
+    mkdir -p "$repo"; cp -R "$clean" "$repo/agent-workflow"
+    tgit() { GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 git -C "$repo" -c user.name=selftest -c user.email=selftest@example.invalid -c commit.gpgsign=false "$@"; }
+    tgit init -q >/dev/null 2>&1 || true
+    { tgit add -A && tgit commit -q -m base; } >/dev/null 2>&1 || true
+    GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 bash "$repo/agent-workflow/commands/install-hook.sh" "$repo" >/dev/null 2>&1 || true
+    printf 'const ok = 1;\n' > "$repo/ok.js"
+    tgit add ok.js >/dev/null 2>&1 || true
+    assert_exit "C1 installed hook allows a clean commit" zero tgit commit -q -m ok
+    printf 'const x = 1; // %s\n' "FIX$(printf 'ME')" > "$repo/bad.js"
+    tgit add bad.js >/dev/null 2>&1 || true
+    assert_exit "C1 installed hook blocks a commit with an HL-6 marker" nonzero tgit commit -q -m bad
+  else
+    echo "SELFTEST: SKIP C1 (git missing)"
+  fi
+
   SUITES=$((SUITES + 1))
   if (( ASSERT_FAILS )); then echo "SELFTEST: CHECK FAIL ($ASSERT_FAILS/$ASSERTS assertions)"; FAILS=$((FAILS + 1));
   else echo "SELFTEST: PASS ($ASSERTS/$ASSERTS assertions)"; fi
 }
 
 stack_tests
-if [[ "${SKIP_SELFTEST:-0}" != "1" ]]; then self_tests; fi
+if [[ "${SKIP_SELFTEST:-0}" != "1" ]] && { [[ "$TARGET_DIR" == "$WF_ROOT" ]] || [[ "${SELFTEST:-0}" == "1" ]]; }; then self_tests; fi
 
 echo "TEST: target=$TARGET_DIR suites=$SUITES"
 if (( FAILS )); then echo "TEST: CHECK FAIL ($FAILS)"; exit 1; fi

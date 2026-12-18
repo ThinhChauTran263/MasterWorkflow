@@ -34,9 +34,10 @@ SECRET_PATTERNS=(
   "Hardcoded credential|(pass""wd|pass""word|pass""phrase|sec""ret|api""[_-]?key|access""[_-]?token|auth""[_-]?token|client""[_-]?secret)[\"']?[[:space:]]*[:=][[:space:]]*[\"'][^\"'$%{<[:space:]][^\"']{7,}[\"']"
 )
 CODE_EXT='\.(java|kt|kts|scala|ts|tsx|js|jsx|mjs|cjs|vue|py|go|rs|c|h|cc|cpp|hpp|cs|rb|php|swift|sh|bash|sql|gradle|xml|yml|yaml|properties)$'
+# eval/exec preceded by "." are method calls (RegExp.prototype.exec, Mongoose exec, PyTorch model.eval), not sinks.
 SINK_PATTERNS=(
-  "dynamic eval|\be""val[[:space:]]*\("
-  "command exec|\b(exec|os\.system|Runtime\.getRuntime\(\)\.exec)[[:space:]]*\("
+  "dynamic eval|(^|[^.[:alnum:]_$])e""val[[:space:]]*\("
+  "command exec|(^|[^.[:alnum:]_$])(ex""ec|os\.sys""tem)[[:space:]]*\(|Runtime\.getRuntime\(\)\.ex""ec[[:space:]]*\("
   "react raw HTML|dangerously""SetInnerHTML"
   "v-html directive|v-ht""ml="
   "innerHTML assignment|\.inner""HTML[[:space:]]*="

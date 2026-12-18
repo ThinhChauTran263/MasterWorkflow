@@ -1,11 +1,14 @@
-# Thay @your-handle bằng GitHub username của chủ repo / Replace with repo owner handle
-/AGENTS.md @your-handle
-/AGENTS.en.md @your-handle
-/CLAUDE.md @your-handle
-/GEMINI.md @your-handle
-/.agents/ @your-handle
-/.cursor/ @your-handle
-/.claude/ @your-handle
-/.github/ @your-handle
-*test* @your-handle
-*spec* @your-handle
+# Owner review is required for the principle kit, its installed copy, adapters, scripts and CI gates.
+/AGENTS.md @ThinhChauTran263
+/CLAUDE.md @ThinhChauTran263
+/GEMINI.md @ThinhChauTran263
+/.agents/ @ThinhChauTran263
+/agent-principles/ @ThinhChauTran263
+/agent-workflow/ @ThinhChauTran263
+/scripts/ @ThinhChauTran263
+/.cursor/ @ThinhChauTran263
+/.claude/ @ThinhChauTran263
+/.kiro/ @ThinhChauTran263
+/.github/ @ThinhChauTran263
+*test* @ThinhChauTran263
+*spec* @ThinhChauTran263

@@ -19,66 +19,58 @@ env:
   WF: agent-workflow
 
 jobs:
-  lint:
+  master-gate:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # pinned
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           fetch-depth: 0
+      - name: setup node
+        if: hashFiles('**/package.json') != ''
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: lts/*
+      - name: setup python
+        if: hashFiles('**/requirements*.txt', '**/pyproject.toml') != ''
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.x"
+      - name: setup java
+        if: hashFiles('**/pom.xml', '**/build.gradle*') != ''
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "21"
+      - name: setup go
+        if: hashFiles('**/go.mod') != ''
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: stable
+      - name: install dependencies
+        run: bash "$WF/commands/setup.sh" .
       - name: lint
         env:
           DIFF_BASE: ${{ github.event.pull_request.base.sha }}
         run: bash "$WF/checks/lint.sh" .
-
-  type-check:
-    needs: lint
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # pinned
       - name: type-check
         run: bash "$WF/checks/type-check.sh" .
-
-  test:
-    needs: type-check
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # pinned
       - name: test
         run: bash "$WF/commands/test-runner.sh" .
-
-  security-scan:
-    needs: test
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # pinned
       - name: security-scan
         run: bash "$WF/checks/security-scan.sh" .
-
-  dependency-audit:
-    needs: security-scan
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # pinned
       - name: dependency-audit
         env:
           REQUIRE_AUDIT_TOOLS: "0"
         run: bash "$WF/checks/dependency-audit.sh" .
-
-  deploy-gate:
-    needs: dependency-audit
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # pinned
-        with:
-          fetch-depth: 0
       - name: deploy-gate
         env:
           ROLLBACK_PLAN: agent-workflow/ROLLBACK.md
+          EVIDENCE_DIR: ${{ runner.temp }}/agent-workflow-evidence
         run: bash "$WF/commands/deploy-gate.sh" .
       - name: upload evidence
         if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # pinned
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: deploy-gate-evidence
-          path: .git/agent-workflow-evidence/
+          path: ${{ runner.temp }}/agent-workflow-evidence/
           if-no-files-found: error
