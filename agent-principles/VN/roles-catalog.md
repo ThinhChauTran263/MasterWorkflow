@@ -1,9 +1,9 @@
 # Danh Mục Vai Trò Kỹ Thuật Phần Mềm & IT Trong Dự Án Chuyên Nghiệp
 
 > Tổng hợp từ các taxonomy ngành: Stack Overflow Developer Survey 2025 (bảng lương theo developer role), levels.fyi Title Directory, thang nghề Google (SWE L3–L11, Tech Lead là vai trò chứ không phải level, SRE, Engineering Productivity, TPM, Developer Relations) và các job category của Amazon (Software Development, Solutions Architecture, Applied Science, Systems/Quality/Security Engineering, Project/Program/Product Management—Technical).
-> Mỗi vai trò gồm: (1) mô tả một dòng, (2) các miền nguyên tắc tương ứng trong hệ 20 miền (`01-general` → `20-distributed-architecture`), (3) một ví dụ cụ thể về "làm tốt".
+> Mỗi vai trò gồm: (1) mô tả một dòng, (2) các miền nguyên tắc tương ứng trong hệ 25 miền (`01-general` → `25-red-team-adversarial`; luật định tuyến và nạp file ở `AGENTS.md` §4), (3) một ví dụ cụ thể về "làm tốt".
 
-## Bảng Tra Cứu 20 Miền Nguyên Tắc
+## Bảng Tra Cứu 25 Miền Nguyên Tắc
 | Mã | Miền |
 |---|---|
 | `01-general` | Nguyên tắc chung / tư duy kỹ sư |
@@ -22,10 +22,15 @@
 | `14-documentation` | Tài liệu kỹ thuật & ADR |
 | `15-performance` | Hiệu năng & tối ưu hóa |
 | `16-observability` | Quan sát hệ thống & SRE |
-| `17-mobile` | Phát triển Mobile |
+| `17-mobile` | Mobile đa nền tảng (React Native/Expo, Flutter, Kotlin Multiplatform) + luật mobile dùng chung |
 | `18-data-engineering` | Kỹ thuật dữ liệu |
 | `19-ai-ml-integration` | Tích hợp AI/ML, RAG & Evals |
 | `20-distributed-architecture` | Kiến trúc hệ thống & hệ phân tán |
+| `21-mobile-native` | iOS/Android native (Swift/SwiftUI/UIKit, Kotlin/Compose) |
+| `22-game-development` | Phát triển game (Unity/Unreal/Godot) |
+| `23-embedded-systems` | Hệ thống nhúng (firmware/RTOS/vi điều khiển) |
+| `24-blockchain-smart-contracts` | Blockchain & smart contract |
+| `25-red-team-adversarial` | Red team & kiểm thử bảo mật đối kháng |
 
 ## A. Lãnh Đạo Kỹ Thuật & Quản Lý
 
@@ -100,19 +105,19 @@
 
 ### 14. Mobile Engineer
 - **Mô tả:** Xây ứng dụng Android/iOS/đa nền tảng, chú trọng vòng đời, hiệu năng và trải nghiệm offline.
-- **Miền nguyên tắc:** `03-test`, `06-security`, `15-performance`, `17-mobile`
+- **Miền nguyên tắc:** `03-test`, `06-security`, `15-performance`, `17-mobile`, `21-mobile-native`
 - **Làm tốt:** Không chạy I/O trên Main Thread, giữ trạng thái đúng khi xoay màn hình hoặc app bị hệ điều hành thu hồi, và app vẫn dùng được khi offline.
 
 ## D. Hệ Thống, Phần Cứng & Chuyên Biệt
 
 ### 15. Embedded Systems Engineer
 - **Mô tả:** Xây phần mềm cho thiết bị nhúng có tài nguyên hạn chế, giao tiếp với cảm biến, phần cứng và giao thức thời gian thực.
-- **Miền nguyên tắc:** `02-backend`, `03-test`, `04-devops`, `06-security`, `15-performance`
+- **Miền nguyên tắc:** `02-backend`, `03-test`, `04-devops`, `06-security`, `15-performance`, `23-embedded-systems`
 - **Làm tốt:** Viết driver đọc cảm biến có kiểm tra giới hạn bộ nhớ và thời gian đáp ứng, chạy test trên thiết bị thật và xử lý đúng khi mất nguồn giữa chừng.
 
 ### 16. Firmware Engineer
 - **Mô tả:** Viết phần mềm cấp thấp chạy trực tiếp trên vi điều khiển/phần cứng, quản lý boot, bộ nhớ flash và cập nhật firmware.
-- **Miền nguyên tắc:** `03-test`, `04-devops`, `06-security`, `15-performance`
+- **Miền nguyên tắc:** `03-test`, `04-devops`, `06-security`, `15-performance`, `23-embedded-systems`
 - **Làm tốt:** Triển khai cập nhật firmware qua OTA có chữ ký số và cơ chế rollback an toàn, được kiểm thử bằng cách ngắt nguồn giữa quá trình cập nhật.
 
 ### 17. Systems / Kernel Engineer
@@ -127,7 +132,7 @@
 
 ### 19. Game Developer
 - **Mô tả:** Xây gameplay, logic game, công cụ và tích hợp engine cho trò chơi.
-- **Miền nguyên tắc:** `02-backend`, `03-test`, `10-ui-ux`, `15-performance`
+- **Miền nguyên tắc:** `02-backend`, `03-test`, `10-ui-ux`, `15-performance`, `22-game-development`
 - **Làm tốt:** Giữ frame time ổn định ở 16.6ms trên thiết bị mục tiêu bằng profiling, và sửa lỗi va chạm được tái hiện bằng một kịch bản test tự động.
 
 ### 20. Graphics / Shader Engineer
@@ -137,7 +142,7 @@
 
 ### 21. Blockchain / Smart Contract Engineer
 - **Mô tả:** Viết và kiểm toán smart contract, tích hợp blockchain, quản lý ví và giao dịch on-chain.
-- **Miền nguyên tắc:** `02-backend`, `03-test`, `06-security`, `07-review`, `08-agent-verification`
+- **Miền nguyên tắc:** `02-backend`, `03-test`, `06-security`, `07-review`, `08-agent-verification`, `24-blockchain-smart-contracts`
 - **Làm tốt:** Viết test phủ các kịch bản tấn công (reentrancy, tràn số, quyền truy cập), chạy phân tích tĩnh và nhờ audit độc lập trước khi deploy contract không thể sửa.
 
 ## E. Chất Lượng, Phát Hành & Độ Tin Cậy
@@ -184,7 +189,7 @@
 
 ### 30. Chaos Engineer
 - **Mô tả:** Chủ động tiêm lỗi có kiểm soát để kiểm chứng khả năng chịu lỗi của hệ thống.
-- **Miền nguyên tắc:** `03-test`, `08-agent-verification`, `16-observability`, `20-distributed-architecture`
+- **Miền nguyên tắc:** `03-test`, `08-agent-verification`, `16-observability`, `20-distributed-architecture`, `25-red-team-adversarial`
 - **Làm tốt:** Đặt giả thuyết steady-state dựa trên metric, chạy thí nghiệm tắt một instance trong phạm vi giới hạn có kế hoạch dừng khẩn cấp, và biến điểm yếu phát hiện được thành bản sửa có kiểm chứng.
 
 ### 31. Incident Commander
@@ -196,7 +201,7 @@
 
 ### 32. Security Engineer / Application Security (AppSec)
 - **Mô tả:** Bảo vệ ứng dụng và hệ thống: threat modeling, review bảo mật, kiểm thử xâm nhập và vá lỗ hổng.
-- **Miền nguyên tắc:** `03-test`, `06-security`, `07-review`, `08-agent-verification`
+- **Miền nguyên tắc:** `03-test`, `06-security`, `07-review`, `08-agent-verification`, `25-red-team-adversarial`
 - **Làm tốt:** Làm threat modeling cho tính năng mới, thêm test cho truy cập trái phép 401/403 và input độc hại, rồi xác minh bản vá bằng cách tái hiện lỗ hổng trên code cũ.
 
 ### 33. DevSecOps Engineer

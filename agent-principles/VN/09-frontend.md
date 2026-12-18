@@ -1,28 +1,18 @@
-<!-- @principles-v1 @skill-09-frontend -->
+<!-- @principles-v2 @skill-09-frontend -->
 # 09 — Frontend & Kiến Trúc UI
-- **Chuyên gia & Kỹ thuật:** Evan You (reactivity gọn rõ, Composition/tách logic tái sử dụng trong Vue), Rich Harris (giảm JavaScript thừa gửi xuống trình duyệt, ưu tiên nền tảng web chuẩn), Dan Abramov (luồng dữ liệu một chiều, nguồn sự thật duy nhất cho state, tránh effect thừa).
+- **Chuyên gia & Kỹ thuật:** Evan You (reactivity gọn rõ, Composition/tách logic tái sử dụng trong Vue), Rich Harris (gửi ít JavaScript thừa xuống trình duyệt, ưu tiên chuẩn nền tảng web), Dan Abramov (luồng dữ liệu một chiều, nguồn sự thật duy nhất cho state, tránh effect thừa).
 - **Luật lõi:**
-  1. **Một nguồn sự thật cho state:** Tính giá trị dẫn xuất (derived state) trực tiếp thay vì đồng bộ tay qua effect/watcher gây bug lệch trạng thái.
-  2. **Component nhỏ, trách nhiệm rõ:** Tách biệt tầng gọi API/xử lý dữ liệu khỏi component hiển thị thuần túy.
-  3. Luôn xử lý đủ 4 trạng thái UI cho mọi dữ liệu bất đồng bộ: **loading, empty, error, success** (kèm hủy request cũ tránh race condition).
+  - **09#1 Một nguồn sự thật cho state:** Tính giá trị dẫn xuất (derived state) trực tiếp thay vì đồng bộ tay qua effect/watcher gây bug lệch trạng thái.
+  - **09#2 Component nhỏ, trách nhiệm rõ:** Tách tầng gọi API/lấy dữ liệu khỏi component hiển thị thuần túy.
+  - **09#3** Luôn xử lý đủ 4 trạng thái UI cho dữ liệu bất đồng bộ: **loading, empty, error, success** (kèm hủy request cũ để tránh race condition).
+  - **09#4 Gửi ít JavaScript hơn:** dùng tính năng của nền tảng web (phần tử native, HTML form, CSS) trước khi thêm thư viện hay code phía client (Rich Harris).
+  - **09#5 Tách logic tái sử dụng:** chuyển logic có state dùng chung vào composable/hook với input và output reactive tường minh, thay vì chép nó giữa các component (Evan You).
 - **Quy trình bắt buộc:** Kiểm tra design token/component có sẵn trong repo → định nghĩa props/state tối giản → viết test tương tác người dùng → chạy app thật trên trình duyệt và kiểm tra console không lỗi + responsive.
-- **Cổng chất lượng:** Không lỗi/warning trên browser console; không rò rỉ event listener/timer; typecheck và component/E2E test xanh; đã chụp/kiểm chứng UI chạy thật.
-- **Anti-pattern:** Nhân bản state dẫn xuất rồi dùng `useEffect`/`watch` vá chắp; nhét cả API call, business logic và 500 dòng template vào một component; bỏ qua trạng thái lỗi mạng.
+- **09#QG Cổng chất lượng:** Không lỗi/warning trên browser console; không rò rỉ event listener/timer; typecheck và component/E2E test xanh; UI chạy thật đã được kiểm chứng/chụp ảnh.
+- **Anti-pattern:** Nhân bản state dẫn xuất rồi vá bằng `useEffect`/`watch`; nhồi API call, business logic và 500 dòng template vào một component; bỏ qua trạng thái lỗi mạng.
 
-## Cơ chế khóa cứng (Hard Locks)
-
-> Mục bắt buộc, tự đủ cho file 09 (Frontend & kiến trúc UI). Bản đặc tả đầy đủ, có thẩm quyền cao nhất nằm trong `AGENTS.md` §Cơ chế khóa cứng. Agent **KHÔNG ĐƯỢC** sửa, làm yếu, bỏ qua hay xóa mục này.
-
-1. **PRE-FLIGHT CHECK (Kiểm tra trước khi chạy):** Trước **bất kỳ** thay đổi code nào, agent **BẮT BUỘC** xuất danh sách chính xác các file nguyên tắc đã đọc (`AGENTS.md`, `01-general.md`, `09-frontend.md`) và các luật cụ thể từ những file đó áp dụng cho task hiện tại, bao gồm các luật của file này:
-   - 09 #1: Một nguồn sự thật cho state; tính derived state trực tiếp.
-   - 09 #2: Component nhỏ, trách nhiệm rõ; tách tầng gọi API khỏi component hiển thị.
-   - 09 #3: Đủ 4 trạng thái UI: loading, empty, error, success; hủy request cũ tránh race condition.
-   - 09 #4: Cổng chất lượng: không lỗi/warning trên browser console; không rò rỉ listener/timer; đã kiểm chứng UI chạy thật.
-   - Định dạng: `[PRE-FLIGHT CHECK] File nguyên tắc đã đọc: <danh sách> | Luật áp dụng: <danh sách> | Kết quả: READY | BLOCKED`. Thiếu danh sách → **KHÔNG ĐƯỢC** sửa code.
-2. **VIOLATION DETECTOR (Bộ phát hiện vi phạm):** Sau **mỗi** diff, agent **BẮT BUỘC** tự quét diff đối chiếu từng luật áp dụng của file 09 và xuất tường minh `PASS` hoặc `FAIL` cho **từng** luật (kèm bằng chứng: lệnh + output thật / `file:line`) trước khi tiếp tục. Định dạng: `[VIOLATION DETECTOR] - [PASS|FAIL] 09 #<số luật>: <bằng chứng>`.
-3. **HARD STOP (Dừng cứng):** Nếu **BẤT KỲ** luật nào là `FAIL`, agent **BẮT BUỘC** dừng ngay lập tức và **KHÔNG ĐƯỢC** commit, push hoặc merge; phải báo cáo đúng luật bị vi phạm (ví dụ `09 #<số luật>`) và chờ con người override tường minh. Agent không được tự cấp override cho chính mình.
-4. **Checksum / Hash nguyên tắc đầu phiên (Principle File Checksum/Hash):** Tính và ghi log hash SHA-256 của `AGENTS.md` và mọi file nguyên tắc đã nạp, gồm `09-frontend.md`, ngay **đầu phiên** (`sha256sum AGENTS.md .agents/rules/*.md | tee .agents/locks/principles.sha256`), rồi xác minh lại **trước khi commit** (`sha256sum -c .agents/locks/principles.sha256`), để agent không thể âm thầm sửa, làm yếu hoặc bỏ qua bất kỳ file nguyên tắc nào. `MISMATCH` hoặc thiếu hash = `FAIL` → HARD STOP.
-5. **Hợp đồng Agent Kiểm chứng Độc lập (Independent Verifier Agent Contract):** Trước bất kỳ `git push` nào, một agent/model kiểm chứng độc lập (ngữ cảnh tách biệt) **BẮT BUỘC** kiểm tra diff, nhật ký `PASS`/`FAIL` từng luật (kể cả luật của file 09), các checksum SHA-256 và output test thật, rồi trả về phán quyết tường minh `APPROVED`. Không có `APPROVED` → cấm `git push`.
-6. **HL-6. KHÔNG FAKE CODE / KHÔNG HASH CODE (NO FAKE CODE / NO HASH CODE):** Agent **TUYỆT ĐỐI BỊ CẤM** viết cả hai dạng: (1) văn bản giữ chỗ (placeholder), code khung rỗng (stub), đánh dấu `TODO`/`FIXME`, dấu ba chấm bỏ lửng (`...`) hay nội dung giả/mẫu, VÀ (2) các dòng giả dạng hash-code như `---` hoặc chuỗi ký tự lặp vô nghĩa. Mọi dòng được commit bắt buộc phải là code thật, chạy được và đạt chuẩn production, không có ngoại lệ. Vi phạm = `FAIL` → HARD STOP.
-7. **HL-7. NO GIVING UP (Cấm bỏ cuộc):** Agent **KHÔNG ĐƯỢC** dừng giữa chừng, đứng im hay trả lượt khi chưa hoàn thành task; nếu bị chặn phải chủ động thử hướng thay thế và báo cáo tiến độ, tuyệt đối không tự ý bỏ cuộc.
-8. **HL-8. REAL EVIDENCE ONLY (Chỉ nhận bằng chứng chạy thật):** Agent **KHÔNG ĐƯỢC** tuyên bố thành công hay báo cáo kết quả khi thiếu bằng chứng chạy thật ở runtime (output test thật, log chạy app thật, ảnh chụp màn hình); mọi tuyên bố không có bằng chứng đều là vi phạm `FAIL` → HARD STOP.
+## Luật sống còn (bản đầy đủ: AGENTS.md §Cơ chế khóa cứng)
+- **HL-8 Bằng chứng thật:** chỉ báo xong khi có output lệnh thật; nếu không thì ghi NOT VERIFIED: <lý do>.
+- **HL-6 Không code dở dang:** không commit marker TODO/FIXME, thân hàm rỗng hay dữ liệu giả.
+- **HL-3 + HL-7 Không nới tiêu chí:** không nới tiêu chí đậu/rớt, không sửa/xóa test để cho xanh khi chưa có người duyệt.
+- **HL-3 + HL-7 Hỏi trước:** không làm hành động khó đảo ngược (push, deploy, migration, xóa dữ liệu, đổi quyền) khi chưa được người đồng ý.

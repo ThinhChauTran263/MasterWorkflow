@@ -1,30 +1,20 @@
-<!-- @principles-v1 @skill-01-general -->
-# 01 — Luật Lõi Vận Hành (Luôn Nạp)
+<!-- @principles-v2 @skill-01-general -->
+# 01 — Luật Lõi (Luôn Nạp)
 - **Chuyên gia & Kỹ thuật:** Lauren Tan (khung 5 phần, cấm 99% comment, delusional prompts, prove empirically, Overnight Contract), Andrej Karpathy (declarative goals, context engineering), Simon Willison (First run the tests, execute-before-trusting), Anthropic (Explore–Plan–Code, `<investigate_before_answering>`), OpenAI (`<persistence>`, `<output_contract>`, `<completeness_contract>`).
 - **Luật lõi:**
-  1. Phân tích mọi task theo 5 phần: Mục tiêu, Tiêu chí Đậu/Rớt, Bằng chứng, Manh mối, Ràng buộc.
-  2. Cấm 99% comment code; chỉ giữ ~1% cho ràng buộc bên ngoài (link issue/RFC, quirk nền tảng, license, public API doc, `prettier-ignore`).
-  3. Mục tiêu đột phá 10×–100× phải tìm lời giải kiến trúc gốc rễ nhưng giữ chặt bất biến cứng (zero regression).
-  4. Không suy đoán file chưa mở; không coi *"compile qua"* là bằng chứng.
-- **Quy trình bắt buộc:** Xác nhận đầu phiên → `pwd`/`git status`/`git log` → chạy test nền → Explore → Plan → Red→Green TDD (khóa test) → chạy app thật → rà soát độc lập → báo cáo 4 phần.
-- **Cổng chất lượng:** Mọi tiêu chí Đậu/Rớt xanh kèm output thật; nếu lặp vòng hoặc kẹt ngoài tầm kiểm soát thì kích hoạt **Escape Hatch** dừng và báo cáo nguyên nhân.
+  - **01#1 Khung task:** mọi task mức M/L nêu Mục tiêu (dạng khai báo và đo được, Karpathy), Tiêu chí đậu/rớt, Bằng chứng cần nộp, Ràng buộc (kèm ngữ cảnh và manh mối: file, lệnh, bất biến cứng, ngoài phạm vi). Thiếu thông tin mà tác động lớn → hỏi; nếu không thì nêu rõ giả định.
+  - **01#2 Comment nói lý do:** comment chỉ giải thích điều code không tự nói được (ràng buộc bên ngoài: link issue/RFC, quirk nền tảng, license, public API doc, chỉ thị công cụ như `prettier-ignore`). Đo được: mọi comment trong code đã đổi đều nêu một lý do như vậy; khoảng 1% số dòng đã đổi trở xuống là comment (không tính public API doc; Lauren Tan cấm 99% comment).
+  - **01#3 Sửa tận gốc, zero regression:** sửa ở nguyên nhân gốc, không sửa triệu chứng. Khi mục tiêu là một bội số (10×–100×), ghi con số baseline và con số mục tiêu, rồi tìm lời giải kiến trúc trước (delusional prompts của Lauren Tan). Bất biến cứng và mọi test hiện có vẫn xanh.
+  - **01#4 Điều tra trước khi trả lời:** không bao giờ suy đoán về file chưa mở; *"compile qua"* không phải là bằng chứng.
+  - **01#5 Chạy dài không người giám sát (Overnight Contract):** trước khi bắt đầu, viết hợp đồng (mục tiêu, cách kiểm tra đã xong, hành động được phép, điều kiện dừng của HL-3 + HL-7, báo cáo để lại) và ghi log từng đơn vị đã kiểm chứng vào `agent-progress.md`.
+  - **01#6 Kiên trì tới khi xong:** làm tiếp cho tới khi đạt tiêu chí đậu/rớt (chứng minh bằng thực nghiệm) hoặc gặp một điều kiện dừng của HL-3 + HL-7; báo cáo cuối liệt kê mọi việc chưa làm (OpenAI `<persistence>`, `<completeness_contract>`).
+- **Quy trình bắt buộc:** S: đọc → sửa → chạy lệnh kiểm chứng → báo cáo. M/L: khai báo đầu phiên → `pwd`/`git status`/`git log` → chạy test nền trước (Simon Willison) → Explore → Plan → Red→Green TDD (khóa test) → chạy app thật nếu có UI → (L: verifier độc lập, HL-5) → báo cáo cuối.
+- **01#QG Cổng chất lượng:** Mọi tiêu chí đậu/rớt xanh kèm output thật; nếu lặp vòng hoặc kẹt ngoài tầm kiểm soát thì dùng **Escape Hatch** = báo cáo dừng của HL-3 + HL-7 (nguyên nhân, những gì đã thử, quyết định cần có).
+- **Báo cáo cuối** (OpenAI `<output_contract>`): Đã làm / Bằng chứng (lệnh + output thật) / Chưa làm và rủi ro / Cần bạn quyết định.
 - **Anti-pattern:** Hỏi vặt việc đảo ngược được; âm thầm nới lỏng tiêu chí xong; viết comment biện minh workaround; báo cáo *"all tests pass"* không kèm log.
 
-## Cơ chế khóa cứng (Hard Locks)
-
-> Mục bắt buộc, tự đủ cho file 01 (Luật lõi vận hành). Bản đặc tả đầy đủ, có thẩm quyền cao nhất nằm trong `AGENTS.md` §Cơ chế khóa cứng. Agent **KHÔNG ĐƯỢC** sửa, làm yếu, bỏ qua hay xóa mục này.
-
-1. **PRE-FLIGHT CHECK (Kiểm tra trước khi chạy):** Trước **bất kỳ** thay đổi code nào, agent **BẮT BUỘC** xuất danh sách chính xác các file nguyên tắc đã đọc (`AGENTS.md`, `01-general.md`, `01-general.md`) và các luật cụ thể từ những file đó áp dụng cho task hiện tại, bao gồm các luật của file này:
-   - 01 #1: Phân tích task theo 5 phần: Mục tiêu, Tiêu chí Đậu/Rớt, Bằng chứng, Manh mối, Ràng buộc.
-   - 01 #2: Cấm 99% comment code, chỉ giữ ~1% cho ràng buộc bên ngoài.
-   - 01 #3: Mục tiêu 10×–100× giữ chặt bất biến cứng (zero regression).
-   - 01 #4: Không suy đoán file chưa mở; không coi "compile qua" là bằng chứng.
-   - 01 #5: Cổng chất lượng: mọi tiêu chí Đậu/Rớt xanh kèm output thật; kích hoạt Escape Hatch khi kẹt.
-   - Định dạng: `[PRE-FLIGHT CHECK] File nguyên tắc đã đọc: <danh sách> | Luật áp dụng: <danh sách> | Kết quả: READY | BLOCKED`. Thiếu danh sách → **KHÔNG ĐƯỢC** sửa code.
-2. **VIOLATION DETECTOR (Bộ phát hiện vi phạm):** Sau **mỗi** diff, agent **BẮT BUỘC** tự quét diff đối chiếu từng luật áp dụng của file 01 và xuất tường minh `PASS` hoặc `FAIL` cho **từng** luật (kèm bằng chứng: lệnh + output thật / `file:line`) trước khi tiếp tục. Định dạng: `[VIOLATION DETECTOR] - [PASS|FAIL] 01 #<số luật>: <bằng chứng>`.
-3. **HARD STOP (Dừng cứng):** Nếu **BẤT KỲ** luật nào là `FAIL`, agent **BẮT BUỘC** dừng ngay lập tức và **KHÔNG ĐƯỢC** commit, push hoặc merge; phải báo cáo đúng luật bị vi phạm (ví dụ `01 #<số luật>`) và chờ con người override tường minh. Agent không được tự cấp override cho chính mình.
-4. **Checksum / Hash nguyên tắc đầu phiên (Principle File Checksum/Hash):** Tính và ghi log hash SHA-256 của `AGENTS.md` và mọi file nguyên tắc đã nạp, gồm `01-general.md`, ngay **đầu phiên** (`sha256sum AGENTS.md .agents/rules/*.md | tee .agents/locks/principles.sha256`), rồi xác minh lại **trước khi commit** (`sha256sum -c .agents/locks/principles.sha256`), để agent không thể âm thầm sửa, làm yếu hoặc bỏ qua bất kỳ file nguyên tắc nào. `MISMATCH` hoặc thiếu hash = `FAIL` → HARD STOP.
-5. **Hợp đồng Agent Kiểm chứng Độc lập (Independent Verifier Agent Contract):** Trước bất kỳ `git push` nào, một agent/model kiểm chứng độc lập (ngữ cảnh tách biệt) **BẮT BUỘC** kiểm tra diff, nhật ký `PASS`/`FAIL` từng luật (kể cả luật của file 01), các checksum SHA-256 và output test thật, rồi trả về phán quyết tường minh `APPROVED`. Không có `APPROVED` → cấm `git push`.
-6. **HL-6. KHÔNG FAKE CODE / KHÔNG HASH CODE (NO FAKE CODE / NO HASH CODE):** Agent **TUYỆT ĐỐI BỊ CẤM** viết cả hai dạng: (1) văn bản giữ chỗ (placeholder), code khung rỗng (stub), đánh dấu `TODO`/`FIXME`, dấu ba chấm bỏ lửng (`...`) hay nội dung giả/mẫu, VÀ (2) các dòng giả dạng hash-code như `---` hoặc chuỗi ký tự lặp vô nghĩa. Mọi dòng được commit bắt buộc phải là code thật, chạy được và đạt chuẩn production, không có ngoại lệ. Vi phạm = `FAIL` → HARD STOP.
-7. **HL-7. NO GIVING UP (Cấm bỏ cuộc):** Agent **KHÔNG ĐƯỢC** dừng giữa chừng, đứng im hay trả lượt khi chưa hoàn thành task; nếu bị chặn phải chủ động thử hướng thay thế và báo cáo tiến độ, tuyệt đối không tự ý bỏ cuộc.
-8. **HL-8. REAL EVIDENCE ONLY (Chỉ nhận bằng chứng chạy thật):** Agent **KHÔNG ĐƯỢC** tuyên bố thành công hay báo cáo kết quả khi thiếu bằng chứng chạy thật ở runtime (output test thật, log chạy app thật, ảnh chụp màn hình); mọi tuyên bố không có bằng chứng đều là vi phạm `FAIL` → HARD STOP.
+## Luật sống còn (bản đầy đủ: AGENTS.md §Cơ chế khóa cứng)
+- **HL-8 Bằng chứng thật:** chỉ báo xong khi có output lệnh thật; nếu không thì ghi NOT VERIFIED: <lý do>.
+- **HL-6 Không code dở dang:** không commit marker TODO/FIXME, thân hàm rỗng hay dữ liệu giả.
+- **HL-3 + HL-7 Không nới tiêu chí:** không nới tiêu chí đậu/rớt, không sửa/xóa test để cho xanh khi chưa có người duyệt.
+- **HL-3 + HL-7 Hỏi trước:** không làm hành động khó đảo ngược (push, deploy, migration, xóa dữ liệu, đổi quyền) khi chưa được người đồng ý.

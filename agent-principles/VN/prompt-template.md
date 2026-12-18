@@ -1,66 +1,75 @@
-# prompt-template.md — Mẫu Prompt 6 Phần Giao Việc Cho AI Agent
+# prompt-template.md — Mẫu Prompt Giao Việc (khung task của 01#1)
 
-> **Cách dùng:** Sao chép mẫu dưới đây, điền vào các chỗ `<...>`, rồi gửi cho agent. Agent phải đọc `AGENTS.md`, nạp file nguyên tắc liên quan và vượt qua **Cơ chế khóa cứng (Hard Locks)** trước khi sửa code.
+> **Cách dùng:** Sao chép mẫu dưới đây, điền vào các chỗ `<...>`, rồi gửi cho agent. Mục 1, 3, 4 và 5 là khung task của `01#1` (Mục tiêu, Tiêu chí đậu/rớt, Bằng chứng cần nộp, Ràng buộc); mục 7 là báo cáo cuối của `01`. Agent đọc `AGENTS.md`, nạp file nguyên tắc theo mức task và pha, và xuất dòng session của `AGENTS.md` §2 trước khi sửa code.
 
 ---
 
 ## 1. Mục tiêu
-- **Kết quả cần đạt:** <mô tả ngắn, đo được, kết quả cuối cùng mong muốn>
+- **Kết quả cần đạt:** <mô tả ngắn, dạng khai báo, đo được, kết quả cuối cùng mong muốn>
 - **Bối cảnh:** <dự án / module / tính năng liên quan>
-- **Pha hiện tại:** <Explore | Plan | Code | Test | Review | Kiểm chứng>
-- **File nguyên tắc cần nạp:** `AGENTS.md` + `.agents/rules/01-general.md` + <file con theo miền>
+- **Mức task:** <S | M | L> (`AGENTS.md` §3; không chắc → chọn mức cao hơn)
+- **Pha hiện tại:** <Explore | Plan | Code | Test | Review | Verify | Release>
+- **File nguyên tắc cần nạp:** `AGENTS.md` + `.agents/rules/01-general.md` + <tối đa 3 file role cho pha này>
 
-## 2. Quy trình thực hiện bắt buộc: Explore → Test-first → Code → Self-review
-1. **PRE-FLIGHT CHECK:** Chạy `pwd`, `git status`, `git log` gần nhất; ghi log SHA-256 của `AGENTS.md` và các file nguyên tắc đã nạp; xuất danh sách file nguyên tắc đã đọc và các luật áp dụng cho task này.
+## 2. Quy trình theo mức task
+1. **Khai báo đầu phiên:** Xuất dòng `[SESSION]` của `AGENTS.md` §2 (mức task, pha, file đã nạp, luật chính, lệnh kiểm chứng). Mức M/L: chạy `pwd`, `git status`, `git log` gần nhất và check nguyên tắc HL-4, rồi chạy test hiện có trước.
 2. **Explore:** Mở và đọc code/tài liệu thật liên quan; không suy đoán file chưa mở; tóm tắt hiện trạng và rủi ro.
-3. **Plan:** Nêu kế hoạch theo từng bước nhỏ, mỗi bước là 1 đơn vị kiểm chứng được.
+3. **Plan (M/L):** Nêu kế hoạch theo từng bước nhỏ, mỗi bước là 1 đơn vị kiểm chứng được.
 4. **Test-first (Red):** Viết/chạy test mô tả hành vi mong muốn; ghi lại output **FAIL** trước khi sửa.
-5. **Code (Green):** Triển khai thay đổi tối giản nhất để test pass; không sửa ngoài phạm vi.
-6. **Self-review:** Chạy test thật, chạy app thật nếu có UI; sau **mỗi** diff xuất **VIOLATION DETECTOR** với `PASS`/`FAIL` cho từng luật kèm bằng chứng.
-7. **Chốt:** Xác minh lại checksum SHA-256 trước commit; chỉ commit khi mọi luật `PASS`; chỉ push sau khi Independent Verifier trả `APPROVED`.
+5. **Code (Green):** Triển khai thay đổi tối giản nhất để test pass; không sửa gì ngoài phạm vi.
+6. **Self-review:** Chạy test thật, chạy app thật nếu có UI. Mức M/L: xuất `[RULE CHECK]` (HL-2) một lần mỗi đơn vị commit, rồi chạy lại check HL-4 trước khi commit.
+7. **Chốt:** Chỉ commit khi rule check không có FAIL. Mức L: chỉ push hoặc merge sau khi verifier độc lập (HL-5) trả `APPROVED`.
+- **Mức S** chạy bước 1 (chỉ dòng session), 2, 5 và một lệnh kiểm chứng thật, rồi báo cáo cuối ngắn.
 
-## 3. Tiêu chí Đậu/Rớt
+## 3. Tiêu chí đậu/rớt
 - [ ] **Đậu:** <tiêu chí 1 — hành vi quan sát được>
 - [ ] **Đậu:** <tiêu chí 2>
-- [ ] **Đậu:** Toàn bộ test hiện có + test mới đều xanh, không flaky.
-- [ ] **Đậu:** Mọi luật áp dụng trong VIOLATION DETECTOR đều `PASS`.
+- [ ] **Đậu:** Toàn bộ test hiện có + test mới đều xanh và không flaky.
+- [ ] **Đậu:** Rule check HL-2 không có FAIL (mức M/L).
 - [ ] **Rớt:** <điều kiện khiến task bị coi là thất bại, ví dụ regression, mất dữ liệu, lỗi bảo mật>
 - [ ] **Rớt:** Bất kỳ luật nào `FAIL` mà không có human override tường minh.
 
 ## 4. Bằng chứng cần nộp
-- Output `[PRE-FLIGHT CHECK]` và log `[CHECKSUM]` đầu phiên / trước commit.
-- Lệnh đã chạy + output thật của test (fail trước → pass sau).
-- `git diff` / `git diff --stat` của thay đổi.
-- Log `[VIOLATION DETECTOR]` `PASS`/`FAIL` từng luật cho mỗi diff.
+- Dòng `[SESSION]`.
+- Lệnh đã chạy + output thật (fail trước → pass sau).
+- `git diff --stat` của thay đổi.
+- Các dòng `[RULE CHECK]` kèm bằng chứng cho từng luật chính (mức M/L).
 - Ảnh chụp / log chạy app thật (nếu có UI).
-- `[INDEPENDENT VERIFIER VERDICT]` với `APPROVED` trước khi push.
+- `[VERIFIER VERDICT]` với `APPROVED` trước khi push hoặc merge (mức L).
+- Mọi thứ không chạy được, ghi dạng `NOT VERIFIED: <lý do>`.
 
-## 5. Manh mối
-- **File / thư mục liên quan:** <đường dẫn>
-- **Lệnh build / test / chạy:** <lệnh>
-- **Tài liệu, issue, log lỗi:** <link hoặc trích đoạn>
-- **Quy ước của repo:** <ghi chú về style, kiến trúc, công cụ>
-
-## 6. Ràng buộc & Escape Hatch
+## 5. Ràng buộc và ngữ cảnh
 - **Bất biến cứng (không được phá vỡ):** <ví dụ API công khai, schema dữ liệu, hành vi hiện có>
 - **Ngoài phạm vi:** <những gì không được sửa>
 - **Giới hạn:** <thời gian, dependency không được thêm, môi trường>
-- **Hard Locks:** Nếu bất kỳ luật nào `FAIL`, hoặc checksum `MISMATCH`, agent **HARD STOP**: không commit, push, merge; báo đúng luật vi phạm và chờ human override tường minh.
-- **Escape Hatch:** Nếu lặp vòng, kẹt ngoài tầm kiểm soát hoặc thiếu thông tin quyết định, agent dừng lại, báo cáo nguyên nhân, những gì đã thử và câu hỏi cần con người quyết định — không tự nới lỏng tiêu chí.
+- **Manh mối — file / thư mục liên quan:** <đường dẫn>
+- **Manh mối — lệnh build / test / chạy:** <lệnh>
+- **Manh mối — tài liệu, issue, log lỗi:** <link hoặc trích đoạn>
+- **Manh mối — quy ước của repo:** <ghi chú về style, kiến trúc, công cụ>
 
+## 6. Luật dừng (HL-3 + HL-7, Escape Hatch)
+- Sửa lỗi trong phạm vi và chạy lại mà không dừng. Khi bị chặn về kỹ thuật, thử tối đa 3 cách và ghi log từng cách.
+- Chỉ dừng và chờ human override tường minh (`OVERRIDE: <luật> — <người duyệt>`) khi: cần nới tiêu chí hoặc sửa/xóa test; hành động khó đảo ngược (push, deploy, migration, xóa dữ liệu, đổi quyền); bất cứ việc gì liên quan secret hoặc bảo mật; đã thử hết 3 cách; hoặc yêu cầu mơ hồ mà tác động lớn. Khi đang dừng: không commit, push hay merge phần việc đó.
+- **Escape Hatch:** Nếu lặp vòng, kẹt ngoài tầm kiểm soát hoặc thiếu thông tin để quyết định, agent dừng lại, báo cáo nguyên nhân, những gì đã thử và câu hỏi cần con người quyết định — không tự nới lỏng tiêu chí và không bao giờ âm thầm bỏ dở task.
+
+## 7. Định dạng báo cáo cuối
+- **Đã làm:** <những gì đã thay đổi>
+- **Bằng chứng:** <lệnh + output thật, ảnh chụp, phán quyết>
+- **Chưa làm và rủi ro:** <việc còn mở, mục NOT VERIFIED, rủi ro>
+- **Cần bạn quyết định:** <câu hỏi cho con người, hoặc "không có">
 
 ---
 
-## 7. Ví dụ Prompt Thật Theo 47 Vai Trò
+## 8. Ví dụ Prompt Thật Theo 47 Vai Trò
 
-> Mỗi vai trò trong `roles-catalog.md` có một prompt mẫu ngắn, sao chép được. Thay tên file/endpoint/lệnh cho khớp repo của bạn, đặt prompt mẫu vào **Mục 1 (Mục tiêu)** của mẫu 6 phần ở trên, và luôn giữ nguyên quy trình ở Mục 2 cùng các Hard Locks ở Mục 6. Các miền `21`–`25` được nạp thêm cho vai trò chuyên biệt tương ứng.
+> Mỗi vai trò trong `roles-catalog.md` có một prompt mẫu ngắn, sao chép được. Thay tên file/endpoint/lệnh cho khớp repo của bạn, đặt prompt mẫu vào **Mục 1 (Mục tiêu)** của mẫu ở trên, và luôn giữ nguyên quy trình ở Mục 2 cùng luật dừng ở Mục 6. Các miền `21`–`25` được nạp thêm cho vai trò chuyên biệt tương ứng. Danh sách nạp nêu mọi role mà công việc chạm tới qua các pha; mỗi pha nạp tối đa 3 file role (`AGENTS.md` §4).
 
 ### A. Lãnh Đạo Kỹ Thuật & Quản Lý
 
 #### 1. Tech Lead
 > Bạn đóng vai **Tech Lead**. Nạp `AGENTS.md`, `01-general`, `02-backend`, `07-review`, `14-documentation`.
 > Nhiệm vụ: viết bản plan và một ADR ngắn cho tính năng "đăng nhập bằng Google OAuth" trong backend Spring Boot, nêu các phương án đã loại và lý do, rồi chia thành các PR nhỏ dưới 40 dòng thay đổi.
-> Cổng kiểm chứng: ADR có mục "Phương án đã loại", mỗi PR trong kế hoạch có tiêu chí kiểm chứng riêng, và mọi luật trong VIOLATION DETECTOR đều `PASS`.
+> Cổng kiểm chứng: ADR có mục "Phương án đã loại", mỗi PR trong kế hoạch có tiêu chí kiểm chứng riêng, và rule check HL-2 không có FAIL.
 
 #### 2. Staff / Principal Engineer
 > Bạn đóng vai **Staff / Principal Engineer**. Nạp `AGENTS.md`, `01-general`, `02-backend`, `07-review`, `14-documentation`, `20-distributed-architecture`.
@@ -211,7 +220,7 @@
 > Cổng kiểm chứng: profile hoặc `EXPLAIN ANALYZE` chỉ ra điểm nghẽn; kết quả load test bằng k6 trước/sau trên cùng dữ liệu cho thấy p95 trở lại dưới 150 ms.
 
 #### 30. Chaos Engineer
-> Bạn đóng vai **Chaos Engineer**. Nạp `AGENTS.md`, `03-test`, `08-agent-verification`, `16-observability`, `20-distributed-architecture`.
+> Bạn đóng vai **Chaos Engineer**. Nạp `AGENTS.md`, `03-test`, `08-agent-verification`, `16-observability`, `20-distributed-architecture`, `25-red-team-adversarial`.
 > Nhiệm vụ: thiết kế và chạy thử nghiệm chaos trên môi trường staging: ngắt kết nối giữa dịch vụ `order` và `inventory` trong 60 giây, quan sát retry, timeout và circuit breaker.
 > Cổng kiểm chứng: giả thuyết trạng thái ổn định được ghi trước khi chạy; có phạm vi và điều kiện dừng rõ ràng; số liệu lỗi/độ trễ trong và sau thử nghiệm được thu thập; hệ thống phục hồi hoàn toàn.
 
