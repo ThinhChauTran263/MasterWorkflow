@@ -1,66 +1,76 @@
-# prompt-template.en.md — 6-Part Prompt Template for Assigning Work to an AI Agent
+# prompt-template.md — Task Prompt Template (task frame of 01#1)
 
-> **How to use:** Copy the template below, fill in the `<...>` placeholders, then send it to the agent. The agent must read `AGENTS.md`, load the relevant principle files and pass the **Hard Locks** before editing code.
+> **How to use:** Copy the template below, fill in the `<...>` placeholders, then send it to the agent. Sections 1, 3, 4 and 5 are the task frame of `01#1` (Goal, Pass/fail criteria, Evidence to deliver, Constraints); section 7 is the final report of `01`. The agent reads `AGENTS.md`, loads the principle files for the tier and phase, and outputs the session line of `AGENTS.md` §2 before editing code.
 
 ---
 
-## 1. Objective
-- **Desired outcome:** <short, measurable description of the final result you want>
+## 1. Goal
+- **Desired outcome:** <short, declarative, measurable description of the final result you want>
 - **Context:** <related project / module / feature>
-- **Current phase:** <Explore | Plan | Code | Test | Review | Verification>
-- **Principle files to load:** `AGENTS.md` + `.agents/rules/01-general.md` + <child file for the domain>
+- **Tier:** <S | M | L> (`AGENTS.md` §3; not sure → the higher tier)
+- **Current phase:** <Explore | Plan | Code | Test | Review | Verify | Release>
+- **Principle files to load:** `AGENTS.md` + `.agents/rules/01-general.md` + <at most 3 role files for this phase>
 
-## 2. Mandatory workflow: Explore → Test-first → Code → Self-review
-1. **PRE-FLIGHT CHECK:** Run `pwd`, `git status` and the recent `git log`; log the SHA-256 of `AGENTS.md` and of the loaded principle files; output the list of principle files read and the rules that apply to this task.
+## 2. Workflow by tier
+1. **Session declaration:** Output the `[SESSION]` line of `AGENTS.md` §2 (tier, phase, files loaded, key rules, verify command). Tier M/L: run `pwd`, `git status`, the recent `git log` and the HL-4 principle check, and run the existing tests first.
 2. **Explore:** Open and read the real related code/documentation; do not guess about files you have not opened; summarize the current state and the risks.
-3. **Plan:** Lay out the plan as small steps, each step being 1 verifiable unit.
+3. **Plan (M/L):** Lay out the plan as small steps, each step being 1 verifiable unit.
 4. **Test-first (Red):** Write/run a test that describes the desired behavior; record the **FAIL** output before making changes.
 5. **Code (Green):** Implement the smallest change that makes the test pass; do not change anything outside the scope.
-6. **Self-review:** Run the real tests, and run the real app if there is a UI; after **every** diff, output the **VIOLATION DETECTOR** with `PASS`/`FAIL` for each rule, with evidence.
-7. **Closing:** Re-verify the SHA-256 checksum before committing; commit only when every rule is `PASS`; push only after the Independent Verifier returns `APPROVED`.
+6. **Self-review:** Run the real tests, and run the real app if there is a UI. Tier M/L: output the `[RULE CHECK]` (HL-2) once per commit unit, then rerun the HL-4 check before committing.
+7. **Closing:** Commit only when the rule check has no FAIL. Tier L: push or merge only after the independent verifier (HL-5) returns `APPROVED`.
+- **Tier S** runs steps 1 (session line only), 2, 5 and one real verification command, then a short final report.
 
-## 3. Pass/Fail criteria
+## 3. Pass/fail criteria
 - [ ] **Pass:** <criterion 1 — observable behavior>
 - [ ] **Pass:** <criterion 2>
 - [ ] **Pass:** All existing tests + new tests are green and not flaky.
-- [ ] **Pass:** Every applicable rule in the VIOLATION DETECTOR is `PASS`.
+- [ ] **Pass:** The HL-2 rule check has no FAIL (tier M/L).
 - [ ] **Fail:** <condition that makes the task count as failed, e.g. a regression, data loss, a security flaw>
 - [ ] **Fail:** Any rule is `FAIL` without an explicit human override.
 
-## 4. Evidence to submit
-- The `[PRE-FLIGHT CHECK]` output and the `[CHECKSUM]` log at session start / before commit.
-- The commands run + the real test output (failing before → passing after).
-- The `git diff` / `git diff --stat` of the change.
-- The `[VIOLATION DETECTOR]` `PASS`/`FAIL` log for each rule, for every diff.
+## 4. Evidence to deliver
+- The `[SESSION]` line.
+- The commands run + the real output (failing before → passing after).
+- The `git diff --stat` of the change.
+- The `[RULE CHECK]` lines with evidence for each key rule (tier M/L).
 - Screenshots / logs of the real app run (if there is a UI).
-- The `[INDEPENDENT VERIFIER VERDICT]` with `APPROVED` before push.
+- The `[VERIFIER VERDICT]` with `APPROVED` before push or merge (tier L).
+- Anything that could not run, written as `NOT VERIFIED: <reason>`.
 
-## 5. Clues
-- **Related files / directories:** <paths>
-- **Build / test / run commands:** <commands>
-- **Documentation, issues, error logs:** <link or excerpt>
-- **Repo conventions:** <notes on style, architecture, tools>
-
-## 6. Constraints & Escape Hatch
+## 5. Constraints and context
 - **Hard invariants (must not be broken):** <e.g. public API, data schema, existing behavior>
 - **Out of scope:** <what must not be changed>
 - **Limits:** <time, dependencies that must not be added, environment>
-- **Hard Locks:** If any rule is `FAIL`, or a checksum is `MISMATCH`, the agent performs a **HARD STOP**: no commit, push or merge; it reports the exact violated rule and waits for an explicit human override.
-- **Escape Hatch:** If it loops, gets stuck beyond its control, or lacks information needed for a decision, the agent stops and reports the cause, what it has tried and the question a human must decide — it does not loosen the criteria on its own.
+- **Clues — related files / directories:** <paths>
+- **Clues — build / test / run commands:** <commands>
+- **Clues — documentation, issues, error logs:** <link or excerpt>
+- **Clues — repo conventions:** <notes on style, architecture, tools>
+
+## 6. Stop rule (HL-3 + HL-7, Escape Hatch)
+- Fix in-scope failures and rerun without stopping. When technically blocked, try at most 3 approaches and log each.
+- Stop and wait for an explicit human override (`OVERRIDE: <rule> — <person>`) only when: loosening criteria or editing/deleting tests is needed; a hard-to-reverse action (push, deploy, migration, data deletion, permission change); anything involving secrets or security; all 3 approaches are exhausted; or the request is ambiguous with high impact. While stopped: no commit, push or merge of that work.
+- **Escape Hatch:** If it loops, gets stuck beyond its control, or lacks information needed for a decision, the agent stops and reports the cause, what it has tried and the question a human must decide — it does not loosen the criteria on its own and never abandons the task silently.
+
+## 7. Final report format
+- **Done:** <what changed>
+- **Evidence:** <command + real output, screenshots, verdict>
+- **Not done / risks:** <open items, NOT VERIFIED items, risks>
+- **Decisions needed:** <questions for the human, or "none">
 
 
 ---
 
-## 7. Real Prompt Examples for the 47 Roles
+## 8. Real Prompt Examples for the 47 Roles
 
-> Each role in `roles-catalog.en.md` has one short, copy-pasteable sample prompt. Adjust file names/endpoints/commands to match your repo, place the sample prompt into **Section 1 (Objective)** of the 6-part template above, and always keep the workflow in Section 2 and the Hard Locks in Section 6. Domains `21`–`25` are loaded in addition for the corresponding specialized roles.
+> Each role in `roles-catalog.md` has one short, copy-pasteable sample prompt. Adjust file names/endpoints/commands to match your repo, place the sample prompt into **Section 1 (Goal)** of the template above, and always keep the workflow in Section 2 and the stop rule in Section 6. Domains `21`–`25` are loaded in addition for the corresponding specialized roles. A load list names every role the job touches across its phases; load at most 3 role files per phase (`AGENTS.md` §4).
 
 ### A. Technical Leadership & Management
 
 #### 1. Tech Lead
 > Act as the **Tech Lead**. Load `AGENTS.md`, `01-general`, `02-backend`, `07-review`, `14-documentation`.
 > Task: write the plan and a short ADR for the "Sign in with Google OAuth" feature in the Spring Boot backend, stating the rejected options and why, then split it into small PRs of fewer than 40 changed lines.
-> Verification gate: the ADR has a "Rejected options" section, every PR in the plan has its own verification criterion, and every rule in the VIOLATION DETECTOR is `PASS`.
+> Verification gate: the ADR has a "Rejected options" section, every PR in the plan has its own verification criterion, and the HL-2 rule check has no FAIL.
 
 #### 2. Staff / Principal Engineer
 > Act as a **Staff / Principal Engineer**. Load `AGENTS.md`, `01-general`, `02-backend`, `07-review`, `14-documentation`, `20-distributed-architecture`.
@@ -211,7 +221,7 @@
 > Verification gate: a profile or `EXPLAIN ANALYZE` identifies the bottleneck; k6 load-test results before/after on the same data show p95 back under 150 ms.
 
 #### 30. Chaos Engineer
-> Act as a **Chaos Engineer**. Load `AGENTS.md`, `03-test`, `08-agent-verification`, `16-observability`, `20-distributed-architecture`.
+> Act as a **Chaos Engineer**. Load `AGENTS.md`, `03-test`, `08-agent-verification`, `16-observability`, `20-distributed-architecture`, `25-red-team-adversarial`.
 > Task: design and run a chaos experiment on staging: cut the connection between the `order` and `inventory` services for 60 seconds and observe retries, timeouts and the circuit breaker.
 > Verification gate: the steady-state hypothesis is written down before the run; scope and abort conditions are clear; error/latency metrics during and after the experiment are collected; the system fully recovers.
 

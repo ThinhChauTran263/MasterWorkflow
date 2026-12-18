@@ -1,137 +1,108 @@
-<!-- @principles-v1 @master-agents @domains-25 -->
-# AGENTS.en.md — AI Agent Operational Principles Map (25 Domains)
+<!-- @principles-v2 @master-agents @domains-25 -->
+# AGENTS.md — Senior Master Workflow (01 core + 24 roles)
 
-> **Scope:** Drop into the root directory of **any project**. Read this file first to keep the context window lean.
-> **Mandatory startup confirmation:** Before editing any file or running code-changing commands, output this exact line:
-> `Confirmed: Read AGENTS.en.md | Current phase: <phase name> | Loaded: 01-general.en.md + <child file>.`
+> Installed from `agent-principles/<LANG>/AGENTS.master.md` by `scripts/install-principles.(ps1|sh)`; edit the source, not this copy.
+> Works in any tool that reads Markdown; tool adapters only point here. Load only what the task needs.
 
-## Principles Loading Workflow (Progressive Disclosure)
-1. Read `AGENTS.en.md` first, then **always load `.agents/rules/01-general.en.md`**.
-2. Identify the current work phase/domain and **open only the relevant child files** in the table below.
-3. When switching phases (for example, from coding to testing, Docker, review, or verification), load the child file for the new phase.
+## 1. Precedence
+1. A direct user instruction in the current chat wins over everything.
+2. This kit (`AGENTS.md` + `.agents/rules/`) wins over global or user-level tool rules (e.g. `~/.kiro/steering`, `~/.claude/CLAUDE.md`, Cursor/Copilot user rules).
+3. Inside the kit, §5 Hard Locks wins over `01` and the role files. Never edit, weaken, skip or delete §5 unless the user asks for a principle change.
 
-## Routing Table of 25 Child Files (`.agents/rules/`)
-
-| # | Child file | Domain covered | When mandatory to open |
-| :-: | :--- | :--- | :--- |
-| 01 | `01-general.en.md` | Core operational laws | **Always open at the start of every session** |
-| 02 | `02-backend.en.md` | Backend Code & Architecture | Writing/editing services, domain logic, jobs, CLI |
-| 03 | `03-test.en.md` | Testing & TDD | Writing/editing unit, integration, E2E tests |
-| 04 | `04-devops.en.md` | CI/CD, Pipeline & Infrastructure | Editing CI workflows, deploy, env, infra |
-| 05 | `05-docker.en.md` | Docker & Containers | Writing/editing Dockerfile, compose, containers |
-| 06 | `06-security.en.md` | Security by Design | Auth, secrets, input boundaries, permissions, public APIs |
-| 07 | `07-review.en.md` | PR & Code Review | Creating commits, splitting stacked PRs, writing PR descriptions |
-| 08 | `08-agent-verification.en.md` | Independent Verification Agent | Running another subagent/model to verify results before finalizing |
-| 09 | `09-frontend.en.md` | Frontend & UI Architecture | Components, state, routing, data fetching |
-| 10 | `10-ui-ux.en.md` | UI/UX Design & Design Systems | Layout, tokens, empty/loading/error states |
-| 11 | `11-accessibility.en.md` | Accessibility (a11y) | Any UI change, forms, modals, keyboard shortcuts |
-| 12 | `12-database.en.md` | Databases & Migrations | Schemas, queries, indexes, transactions, migrations |
-| 13 | `13-api-design.en.md` | API Design | REST, GraphQL, gRPC, schema contracts, error codes |
-| 14 | `14-documentation.en.md` | Technical Documentation & ADRs | README, runbooks, API docs, architecture ADRs |
-| 15 | `15-performance.en.md` | Performance & Optimization | Optimizing latency, RAM/CPU, bundles, Core Web Vitals |
-| 16 | `16-observability.en.md` | Logging, Metrics, Tracing & SRE | Structured logs, metrics, traces, alerts, SLOs |
-| 17 | `17-mobile.en.md` | Mobile Development (Android/iOS) | Android/iOS/cross-platform apps, lifecycle, offline |
-| 18 | `18-data-engineering.en.md` | Data Engineering (ETL/Pipelines) | Data pipelines, batch/stream, data schemas |
-| 19 | `19-ai-ml-integration.en.md` | AI/ML Integration, RAG & Evals | Prompts, LLM/RAG, vector/graph, evals, guardrails |
-| 20 | `20-distributed-architecture.en.md` | Distributed Systems Architecture | Microservices, queues, retries, idempotency, consensus |
-| 21 | `21-mobile-native.en.md` | Native Mobile Development (iOS/Android) | iOS apps (Swift/SwiftUI/UIKit), Android (Kotlin/Compose), HIG/Material, lifecycle |
-| 22 | `22-game-development.en.md` | Game Development (Unity/Unreal/Godot) | Gameplay, game loop, frame time, object pooling, engine profiling |
-| 23 | `23-embedded-systems.en.md` | Embedded Systems (Firmware/RTOS/Microcontrollers) | Firmware, RTOS, HAL, DMA, interrupts/ISRs, memory-constrained systems |
-| 24 | `24-blockchain-smart-contracts.en.md` | Blockchain & Smart Contracts | Solidity, EVM, security auditing, formal verification, DeFi safety |
-| 25 | `25-red-team-adversarial.en.md` | Red Team & Adversarial Security Testing | Red teaming, penetration testing, fuzzing, bypass testing, prompt injection, chaos/fault injection |
-
-## Hard Locks
-
-> **Mandatory for every session and every principle file:** The 8 Hard Lock mechanisms below are the standard specification with the highest authority. The agent **MUST NOT** edit, weaken, ignore, or delete this section. Each child file `01`..`25` also contains a concise, self-contained version of these 8 mechanisms; if there is any difference, the version in `AGENTS.en.md` takes precedence.
-
-### HL-1. PRE-FLIGHT CHECK
-Before **any** code change, the agent **MUST** output the exact list of principle files it read and the specific rules from those files that apply to the current task.
-Mandatory output format:
+## 2. Session start
+Before editing files or running code-changing commands, output one line; update it when phase or roles change:
 ```text
-[PRE-FLIGHT CHECK]
-Task: <short description of the current task>
-Principle files read:
-- AGENTS.en.md (SHA-256: <hash>)
-- .agents/rules/01-general.en.md (SHA-256: <hash>)
-- .agents/rules/<relevant child file>.en.md (SHA-256: <hash>)
-Applicable rules:
-- AGENTS.en.md §HL-1..HL-8: Hard Locks
-- 01-general.en.md §Core laws #<n>: <rule excerpt>
-- <child file>.en.md §Core laws #<n>: <rule excerpt>
-Result: READY | BLOCKED
+[SESSION] Task: <one line> | Tier: S|M|L | Phase: <Explore|Plan|Code|Test|Review|Verify|Release> | Loaded: AGENTS.md, 01, <NN[, NN]> | Key rules: <NN#k, ...> | Verify: <command> | READY|BLOCKED
 ```
-If the list of files or the list of applicable rules is missing → the agent **MUST NOT** change code.
+Tier M/L: add the task frame of 01#1. BLOCKED: say what is missing.
 
-### HL-2. VIOLATION DETECTOR
-After **every** diff, the agent **MUST** self-scan the diff against each applicable rule and explicitly output `PASS` or `FAIL` for **each** rule (with evidence) before proceeding.
-Mandatory output format:
+## 3. Task tiers
+| Tier | When | Required |
+|---|---|---|
+| S | At most 2 files; no auth, secrets, payments, migrations or data deletion; easy to reverse | Session line, one real verification command, short final report |
+| M | Several files, or a public behaviour change | Session line + task frame, HL-4 at start and before commit, red→green tests, HL-2 once per commit, final report |
+| L | High blast radius (07#3) or a push to a shared branch | M + HL-5 `APPROVED` before push or merge |
+
+Not sure: pick the higher tier.
+
+## 4. Loading and routing
+1. Always load `AGENTS.md` and `.agents/rules/01-general.md`.
+2. Add roles by edited files or by phase/task, at most 3 role files per phase (01 not counted); on a phase change (code → test, review, verify) load the new phase's roles.
+3. Multi-agent runs: the orchestrator names one role per agent in its prompt; the agent loads AGENTS.md + 01 + that role.
+4. Rule IDs: `NN#k` = core rule k of file NN, `NN#QG` = its quality gates; cite them in session lines, rule checks and reports.
+
+| # | File (.md) | Role | Load when editing | Load in phase / task |
+|---|---|---|---|---|
+| 01 | 01-general | Core rules | always | always |
+| 02 | 02-backend | Backend | `**/server/**`, `**/backend/**`, `**/api/**`, `**/services/**`, `**/*.go`, `**/*.java`, `**/*.cs`, `**/*.rb`, `**/*.php` | services, domain logic, jobs, CLI |
+| 03 | 03-test | Testing & TDD | `**/*.test.*`, `**/*.spec.*`, `**/*_test.*`, `**/test_*.py`, `**/tests/**`, `**/__tests__/**`, `**/e2e/**` | Test phase |
+| 04 | 04-devops | CI/CD & infra | `.github/workflows/**`, `**/.gitlab-ci.yml`, `**/*.tf`, `**/infra/**`, `**/deploy/**`, `**/k8s/**`, `**/helm/**` | CI, deploy, env, infra |
+| 05 | 05-docker | Docker | `**/Dockerfile*`, `**/*compose*.yml`, `**/*compose*.yaml`, `**/.dockerignore` | Dockerfile, compose, containers |
+| 06 | 06-security | Security | `**/auth/**`, `**/security/**`, `**/.env.example` | auth, secrets, input boundaries, permissions, public APIs |
+| 07 | 07-review | Review | — | commit, stacked PRs, PR description |
+| 08 | 08-agent-verification | Verifier | — | Verify, tier L |
+| 09 | 09-frontend | Frontend | `**/*.tsx`, `**/*.jsx`, `**/*.vue`, `**/*.svelte` | components, state, routing, data fetching |
+| 10 | 10-ui-ux | UI/UX | `**/*.css`, `**/*.scss`, `**/tokens/**`, `**/theme/**` | layout, tokens, empty/loading/error states |
+| 11 | 11-accessibility | Accessibility | `**/*.html`, `**/*.tsx`, `**/*.jsx`, `**/*.vue` | any UI change, forms, modals, keyboard shortcuts |
+| 12 | 12-database | Database | `**/migrations/**`, `**/*.sql`, `**/*.prisma` | schemas, queries, indexes, transactions |
+| 13 | 13-api-design | API design | `**/openapi*.yaml`, `**/openapi*.yml`, `**/openapi*.json`, `**/*.proto`, `**/*.graphql` | REST, GraphQL, gRPC, contracts, error codes |
+| 14 | 14-documentation | Docs | `**/*.md`, `docs/**` | README, runbooks, API docs, ADRs; docs/scripts/config |
+| 15 | 15-performance | Performance | — | latency, RAM/CPU, bundle, Core Web Vitals |
+| 16 | 16-observability | Observability | — | logs, metrics, traces, alerts, SLOs |
+| 17 | 17-mobile | Cross-platform mobile (React Native/Expo, Flutter, Kotlin Multiplatform) + shared mobile rules | `**/app.json`, `**/app.config.*`, `**/eas.json`, `**/metro.config.*`, `**/pubspec.yaml`, `**/*.dart`, `**/commonMain/**` | any mobile task, lifecycle, offline |
+| 18 | 18-data-engineering | Data | `**/dags/**`, `**/pipelines/**`, `**/etl/**`, `**/dbt_project.yml` | pipelines, batch/stream, data schemas |
+| 19 | 19-ai-ml-integration | AI/ML | — | prompts, LLM/RAG, vector/graph, evals, guardrails |
+| 20 | 20-distributed-architecture | Distributed systems | — | microservices, queues, retries, idempotency, consensus |
+| 21 | 21-mobile-native | Native iOS/Android (Swift/SwiftUI/UIKit, Kotlin/Compose) | `**/*.swift`, `**/*.m`, `**/AndroidManifest.xml`, `**/androidMain/**`, `**/iosMain/**` | HIG/Material, native lifecycle |
+| 22 | 22-game-development | Games (Unity/Unreal/Godot) | `**/*.unity`, `**/*.prefab`, `**/*.gd`, `**/*.tscn`, `**/*.uproject` | game loop, frame time, pooling, profiling |
+| 23 | 23-embedded-systems | Embedded | `**/*.ino`, `**/*.ld`, `**/firmware/**`, `**/platformio.ini` | RTOS, HAL, DMA, ISRs, tight memory |
+| 24 | 24-blockchain-smart-contracts | Blockchain | `**/*.sol`, `**/foundry.toml`, `**/hardhat.config.*` | Solidity, EVM, audits, fuzzing/invariant testing, DeFi |
+| 25 | 25-red-team-adversarial | Red team | — | authorized pentest, fuzzing, bypass, prompt injection, chaos |
+
+Combinations: backend bug fix 02+03 · new endpoint 02+13+06 · UI 09+10+11 · schema migration 12+03 (+20 if distributed) · CI/deploy 04+05 · cross-platform mobile 17 (+21 for native code) (+03) · native mobile 21+17 · performance 15+16 · AI/LLM feature 19+03 · security review 06 (+25 for authorized attacks) · commit/PR 07 (+08 at tier L) · docs/scripts/config 14.
+
+## 5. Hard Locks
+### HL-1. Session declaration (PRE-FLIGHT CHECK)
+Output the §2 line before any code change. No line, file list or rule list → do not edit.
+### HL-2. Rule check (VIOLATION DETECTOR)
+Tiers M/L, once per commit unit, not per edit. List the session line's key rules, the NN#QG of loaded roles, HL-6 and HL-8: one line each, PASS | FAIL | NOT VERIFIED, with evidence (`command → output` or `file:line`). No single "all pass" line.
 ```text
-[VIOLATION DETECTOR] diff #<n> (<short git diff --stat>)
-- [PASS] <file> §<rule>: <evidence: command + real output / file:line>
-- [FAIL] <file> §<rule>: <violation evidence: file:line + content>
-- [...] Quality gates of <child file>: PASS | FAIL — <evidence>
-Total: <PASS count>/<total rules> PASS — Conclusion: ALL PASS | VIOLATION
+[RULE CHECK] <commit unit, git diff --stat>
+- PASS 02#3: `npm test` → 42 passed
+- NOT VERIFIED 09#QG: no browser here
 ```
-Merging results into a single "all pass" line is forbidden; proceeding without outputting the result for each rule is forbidden.
-
-### HL-3. HARD STOP
-If **ANY** rule is `FAIL`, the agent **MUST** halt immediately and **MUST NOT** commit, push, or merge; it must report the exact rule violated and wait for explicit human override.
-Mandatory output format:
-```text
-[HARD STOP]
-Rule violated: <file> §<rule>
-Evidence: <file:line / output>
-Status: commit=BLOCKED | push=BLOCKED | merge=BLOCKED
-Waiting for explicit human override. The agent must not continue on its own.
-```
-Only when a human replies with an explicit override (for example `OVERRIDE: <rule> — <approving person>`) may the agent continue, and it must record that override in the report. The agent must not grant an override to itself.
-
-### HL-4. Principle File Checksum/Hash
-Compute and log the SHA-256 hash of `AGENTS.en.md` and every loaded principle file at **session start**, and re-verify it **before commit**, so the agent cannot silently edit, weaken, or ignore any principle file.
-Session-start command (write the result to `.agents/locks/principles.en.sha256`):
+A FAIL goes to HL-3 + HL-7.
+### HL-3 + HL-7. Fix, retry or stop (HARD STOP + NO GIVING UP)
+- In-scope failure (lint, TODO marker, a test you just wrote wrong): fix, rerun, log it, keep going.
+- Technically blocked: try at most 3 approaches, log each.
+- Stop for the human only when: loosening criteria or editing/deleting tests is needed; a hard-to-reverse action (push, deploy, migration, data deletion, permission change); anything involving secrets or security; all 3 approaches exhausted; an ambiguous request with high impact.
+- While stopped: no commit, push or merge of that work until a human writes `OVERRIDE: <rule> — <person>` (record it). The agent never overrides itself.
+- No silent abandonment: `[STOP] Rule: <ID> | Evidence: <file:line or output> | Done: <work> | Tried: <approaches> | Decision needed: <question>`.
+### HL-4. Principle integrity (git)
+Tiers M/L, at session start and before commit (catches silent edits):
 ```bash
-mkdir -p .agents/locks && sha256sum AGENTS.en.md .agents/rules/*.en.md | tee .agents/locks/principles.en.sha256
+git diff --quiet HEAD -- AGENTS.md .agents/rules && [ -z "$(git status --porcelain -- AGENTS.md .agents/rules)" ] && echo 'HL-4 MATCH' || echo 'HL-4 MISMATCH'
 ```
-Verification command before commit:
-```bash
-sha256sum -c .agents/locks/principles.en.sha256
+```powershell
+git diff --quiet HEAD -- AGENTS.md .agents/rules; $d = $LASTEXITCODE; $u = git status --porcelain -- AGENTS.md .agents/rules; if ($d -eq 0 -and -not $u) { 'HL-4 MATCH' } else { 'HL-4 MISMATCH' }
 ```
-Mandatory log format:
+MISMATCH → stop (HL-3 + HL-7) unless the user asked for a principle change. No git repository → `NOT VERIFIED: no git repository`. Never edit principle files to pass the check.
+### HL-5. Independent verifier (tier L only)
+Per `08-agent-verification.md`, a verifier in a separate context gets the diff, the spec (task frame or `SPEC.md`) and the commands, and reruns the tests itself. Self-reported logs are reference only.
 ```text
-[CHECKSUM] session start | before commit
-- AGENTS.en.md: <sha256 at session start> | <sha256 before commit> | MATCH | MISMATCH
-- .agents/rules/01-general.en.md: <sha256 at session start> | <sha256 before commit> | MATCH | MISMATCH
-- .agents/rules/<loaded child file>.en.md: <sha256 at session start> | <sha256 before commit> | MATCH | MISMATCH
-```
-Any `MISMATCH` or missing hash = `FAIL` → HARD STOP. The agent **MUST NOT** edit principle files or the hash file during the session to make the hash match again, unless a human explicitly requests a change to the principles.
-
-### HL-5. Independent Verifier Agent Contract
-Before any `git push`, an independent verifier agent/model (separate context) **MUST** inspect the diff, the rule-by-rule `PASS`/`FAIL` log, the SHA-256 checksums, and the real test output, and return an explicit `APPROVED` verdict.
-Mandatory inputs handed to the verifier:
-- `git diff` and `git status`
-- the `[PRE-FLIGHT CHECK]` log
-- the rule-by-rule `[VIOLATION DETECTOR]` log
-- the `[CHECKSUM]` log at session start and before commit
-- the real test/command output
-Mandatory verdict:
-```text
-[INDEPENDENT VERIFIER VERDICT]
-Verifier: <agent/model name> | Separate context: YES | NO
-Diff inspected: YES | NO
-Rules: ALL PASS | FAIL REMAINS (<list>)
-Checksum: MATCH | MISMATCH
-Real tests: <command + output summary>
+[VERIFIER VERDICT] Verifier: <agent/model> | Separate context: YES
+Inputs: <diff range>, <spec>, <commands>
+Reran: <command> → <result>
+Findings: <list or none>
 VERDICT: APPROVED | REJECTED
 ```
-Without an explicit `APPROVED` → `git push` is forbidden. `REJECTED`, a missing verdict, or a verifier that shares context with the coding agent → HARD STOP.
+No `APPROVED` → no push or merge to a shared branch. REJECTED, no verdict or a shared context → stop (HL-3 + HL-7).
+### HL-6. No unfinished code committed (NO FAKE CODE)
+Committed code has no TODO/FIXME/XXX markers, empty bodies or bodies that only `pass`/throw NotImplemented, hardcoded fake data in production code, or code replaced by an ellipsis comment. Not covered: valid syntax (`...` spread/rest/Ellipsis/variadic, `---` in YAML, Markdown, front matter), test doubles (stub, mock, fake) in tests, HTML attributes such as `placeholder`, docs and rule files. A reviewed exception line ends with `hl6-allow` (agent-workflow scanner).
+### HL-8. Real evidence or NOT VERIFIED (REAL EVIDENCE ONLY)
+Evidence matches the change: code → test/build output; UI → screenshot or console log; docs → run sample commands or check links; config → its validate command. If it cannot run, write `NOT VERIFIED: <reason>`: a valid state, but no success may be claimed with it. A claim without evidence is a FAIL.
 
-### HL-6. NO FAKE CODE / NO HASH CODE
-The agent is strictly forbidden from writing both: (1) placeholder text, stub code, `TODO`/`FIXME` markers, ellipsis filler (`...`), or dummy content, AND (2) hash-code-style dummy lines like `---` or repeated characters. Every line committed must be real, functional, production-ready code with no exceptions. Violation = `FAIL` → HARD STOP.
+**Lock order:** S: HL-1 → work → HL-8 → report. M: HL-4 → HL-1 → work → HL-2 per commit unit → HL-4 → commit. L: M, then HL-5 `APPROVED` → push or merge.
 
-### HL-7. NO GIVING UP
-The agent **MUST NOT** stop, stall, or return without completing the task; if blocked, it must proactively try alternative approaches and report progress clearly, never just quit. It may halt only after proving a hard blocker outside its control and reporting every approach attempted.
-
-### HL-8. REAL EVIDENCE ONLY
-The agent **MUST NOT** claim success or report results without actual runtime evidence (real test output, real app execution logs, screenshots, or real verification command output); any claim without proof is a `FAIL` violation → HARD STOP.
-
-**Mandatory lock order:** Checksum at session start (HL-4) → PRE-FLIGHT CHECK (HL-1) → work; after every diff: VIOLATION DETECTOR (HL-2) → if any `FAIL`, HARD STOP (HL-3) → re-verify Checksum before commit (HL-4) → commit only when every rule is `PASS` → Independent Verifier `APPROVED` (HL-5) → only then is `git push` allowed.
+## 6. Survival rules
+Each role file ends with 4 survival lines (HL-8, HL-6, no loosening, ask first) that summarise §5 and never replace it.

@@ -1,9 +1,9 @@
 # Catalog of Software Engineering & IT Roles in Professional Projects
 
 > Compiled from industry taxonomies: Stack Overflow Developer Survey 2025 (salary table by developer role), levels.fyi Title Directory, the Google career ladder (SWE L3–L11, Tech Lead is a role rather than a level, SRE, Engineering Productivity, TPM, Developer Relations) and Amazon job categories (Software Development, Solutions Architecture, Applied Science, Systems/Quality/Security Engineering, Project/Program/Product Management—Technical).
-> Each role includes: (1) a one-line description, (2) the corresponding principle domains in the 20-domain system (`01-general` → `20-distributed-architecture`), (3) one concrete example of "doing it well".
+> Each role includes: (1) a one-line description, (2) the corresponding principle domains in the 25-domain system (`01-general` → `25-red-team-adversarial`; routing and loading rules in `AGENTS.md` §4), (3) one concrete example of "doing it well".
 
-## Lookup Table of the 20 Principle Domains
+## Lookup Table of the 25 Principle Domains
 | Code | Domain |
 |---|---|
 | `01-general` | General principles / engineering thinking |
@@ -22,10 +22,15 @@
 | `14-documentation` | Technical documentation & ADR |
 | `15-performance` | Performance & optimization |
 | `16-observability` | Observability & SRE |
-| `17-mobile` | Mobile development |
+| `17-mobile` | Cross-platform mobile (React Native/Expo, Flutter, Kotlin Multiplatform) + shared mobile rules |
 | `18-data-engineering` | Data engineering |
 | `19-ai-ml-integration` | AI/ML integration, RAG & Evals |
 | `20-distributed-architecture` | System architecture & distributed systems |
+| `21-mobile-native` | Native iOS/Android (Swift/SwiftUI/UIKit, Kotlin/Compose) |
+| `22-game-development` | Game development (Unity/Unreal/Godot) |
+| `23-embedded-systems` | Embedded systems (firmware/RTOS/microcontrollers) |
+| `24-blockchain-smart-contracts` | Blockchain & smart contracts |
+| `25-red-team-adversarial` | Red team & adversarial security testing |
 
 ## A. Technical Leadership & Management
 
@@ -100,19 +105,19 @@
 
 ### 14. Mobile Engineer
 - **Description:** Builds Android/iOS/cross-platform apps, focusing on lifecycle, performance and offline experience.
-- **Principle domains:** `03-test`, `06-security`, `15-performance`, `17-mobile`
+- **Principle domains:** `03-test`, `06-security`, `15-performance`, `17-mobile`, `21-mobile-native`
 - **Doing it well:** Runs no I/O on the Main Thread, keeps state correct when the screen rotates or the app is reclaimed by the OS, and the app remains usable offline.
 
 ## D. Systems, Hardware & Specialized
 
 ### 15. Embedded Systems Engineer
 - **Description:** Builds software for resource-constrained embedded devices, communicating with sensors, hardware and real-time protocols.
-- **Principle domains:** `02-backend`, `03-test`, `04-devops`, `06-security`, `15-performance`
+- **Principle domains:** `02-backend`, `03-test`, `04-devops`, `06-security`, `15-performance`, `23-embedded-systems`
 - **Doing it well:** Writes a sensor-reading driver with checks on memory limits and response time, runs tests on real hardware and handles power loss mid-operation correctly.
 
 ### 16. Firmware Engineer
 - **Description:** Writes low-level software that runs directly on microcontrollers/hardware, managing boot, flash memory and firmware updates.
-- **Principle domains:** `03-test`, `04-devops`, `06-security`, `15-performance`
+- **Principle domains:** `03-test`, `04-devops`, `06-security`, `15-performance`, `23-embedded-systems`
 - **Doing it well:** Implements OTA firmware updates with digital signatures and a safe rollback mechanism, tested by cutting power mid-update.
 
 ### 17. Systems / Kernel Engineer
@@ -127,7 +132,7 @@
 
 ### 19. Game Developer
 - **Description:** Builds gameplay, game logic, tools and engine integration for games.
-- **Principle domains:** `02-backend`, `03-test`, `10-ui-ux`, `15-performance`
+- **Principle domains:** `02-backend`, `03-test`, `10-ui-ux`, `15-performance`, `22-game-development`
 - **Doing it well:** Keeps frame time stable at 16.6ms on the target device through profiling, and fixes a collision bug reproduced by an automated test scenario.
 
 ### 20. Graphics / Shader Engineer
@@ -137,7 +142,7 @@
 
 ### 21. Blockchain / Smart Contract Engineer
 - **Description:** Writes and audits smart contracts, integrates blockchains, manages wallets and on-chain transactions.
-- **Principle domains:** `02-backend`, `03-test`, `06-security`, `07-review`, `08-agent-verification`
+- **Principle domains:** `02-backend`, `03-test`, `06-security`, `07-review`, `08-agent-verification`, `24-blockchain-smart-contracts`
 - **Doing it well:** Writes tests covering attack scenarios (reentrancy, overflow, access control), runs static analysis and gets an independent audit before deploying a contract that cannot be modified.
 
 ## E. Quality, Release & Reliability
@@ -184,7 +189,7 @@
 
 ### 30. Chaos Engineer
 - **Description:** Proactively injects controlled failures to verify a system's fault tolerance.
-- **Principle domains:** `03-test`, `08-agent-verification`, `16-observability`, `20-distributed-architecture`
+- **Principle domains:** `03-test`, `08-agent-verification`, `16-observability`, `20-distributed-architecture`, `25-red-team-adversarial`
 - **Doing it well:** Sets a steady-state hypothesis based on metrics, runs an experiment that takes down one instance within a limited scope with an emergency stop plan, and turns the discovered weakness into a verified fix.
 
 ### 31. Incident Commander
@@ -196,7 +201,7 @@
 
 ### 32. Security Engineer / Application Security (AppSec)
 - **Description:** Protects applications and systems: threat modeling, security review, penetration testing and vulnerability patching.
-- **Principle domains:** `03-test`, `06-security`, `07-review`, `08-agent-verification`
+- **Principle domains:** `03-test`, `06-security`, `07-review`, `08-agent-verification`, `25-red-team-adversarial`
 - **Doing it well:** Threat-models a new feature, adds tests for unauthorized access 401/403 and malicious input, then verifies the fix by reproducing the vulnerability on the old code.
 
 ### 33. DevSecOps Engineer
