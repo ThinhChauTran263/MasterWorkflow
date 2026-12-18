@@ -1,0 +1,255 @@
+#!/usr/bin/env python3
+"""Inventory and size reports for the agent-principles kit.
+
+Subcommands:
+  inventory --rev REV [--lang EN|VN]  one markdown table row per old item read from REV with `git show`
+  sizes --rev REV                     chars, UTF-8 bytes and estimated tokens of the typical load
+                                      (AGENTS + 01 + 02-backend), at REV and in the working tree
+
+Exit codes: 0 ok, 1 problem (missing file, git error), 2 usage error.
+"""
+import argparse
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+REPO = Path(__file__).resolve().parent.parent
+
+LABELS = {
+    "EN": {
+        "experts": "Experts & Techniques",
+        "core": "Core laws",
+        "workflow": "Mandatory workflow",
+        "qg": "Quality gates",
+        "ap": "Anti-patterns",
+        "confirm": "Mandatory startup confirmation",
+        "order": "Mandatory lock order",
+        "scope": "Scope",
+    },
+    "VN": {
+        "experts": "Chuyên gia & Kỹ thuật",
+        "core": "Luật lõi",
+        "workflow": "Quy trình bắt buộc",
+        "qg": "Cổng chất lượng",
+        "ap": "Anti-pattern",
+        "confirm": "Xác nhận bắt buộc đầu phiên",
+        "order": "Thứ tự khóa bắt buộc",
+        "scope": "Phạm vi áp dụng",
+    },
+}
+
+TYPE_ORDER = [
+    "expert", "core", "workflow", "quality-gate", "anti-pattern", "relation", "hard-locks-copy",
+    "scope", "confirmation", "loading-step", "routing-row", "hl-intro", "hard-lock", "lock-order",
+    "prompt-section",
+]
+
+
+class ReportError(Exception):
+    pass
+
+
+def git(*args):
+    proc = subprocess.run(["git", *args], cwd=REPO, capture_output=True)
+    if proc.returncode != 0:
+        raise ReportError(f"git {' '.join(args)} failed: {proc.stderr.decode('utf-8', 'replace').strip()}")
+    return proc.stdout.decode("utf-8").replace("\r\n", "\n")
+
+
+def lang_files(rev, lang):
+    """Return (master, children sorted by number, prompt_template) paths of a language dir at rev."""
+    base = f"agent-principles/{lang}/"
+    names = [p for p in git("ls-tree", "--name-only", rev, "--", base).splitlines() if p]
+    files = {p[len(base):]: p for p in names}
+    master = next((files[n] for n in ("AGENTS.master.md", "AGENTS.en.md", "AGENTS.md") if n in files), None)
+    prompt = next((files[n] for n in ("prompt-template.md", "prompt-template.en.md") if n in files), None)
+    children = sorted(p for n, p in files.items() if re.fullmatch(r"\d{2}-[a-z0-9-]+(\.en)?\.md", n))
+    if master is None or prompt is None or not children:
+        raise ReportError(f"{base} at {rev} lacks a master file, prompt template or numbered files")
+    return master, children, prompt
+
+
+def split_top(text, sep):
+    """Split on sep outside parentheses, brackets and backtick spans."""
+    parts, buf, depth, in_code = [], [], 0, False
+    for ch in text:
+        if ch == "`":
+            in_code = not in_code
+        elif not in_code and ch in "([":
+            depth += 1
+        elif not in_code and ch in ")]" and depth > 0:
+            depth -= 1
+        if ch == sep and depth == 0 and not in_code:
+            parts.append("".join(buf).strip())
+            buf = []
+        else:
+            buf.append(ch)
+    parts.append("".join(buf).strip())
+    return [p.rstrip(".").strip() for p in parts if p.strip(" .")]
+
+
+def cell(text, limit=160):
+    text = " ".join(text.split()).replace("|", "\\|")
+    return text if len(text) <= limit else text[: limit - 1] + "…"
+
+
+def label_value(line, label):
+    prefix = f"- **{label}:**"
+    return line[len(prefix):].strip() if line.startswith(prefix) else None
+
+
+def parse_child(path, content, lab):
+    nn = Path(path).name[:2]
+    rows = []
+    in_core = False
+    for line in content.splitlines():
+        if line.startswith("## ") and ("Hard Locks" in line or "Cơ chế khóa cứng" in line):
+            rows.append((f"{nn}.HL", "hard-locks-copy", line[3:]))
+            break
+        if line.startswith("> "):
+            rows.append((f"{nn}.REL", "relation", line[2:]))
+            continue
+        value = label_value(line, lab["experts"])
+        if value is not None:
+            in_core = False
+            rows += [(f"{nn}.E{k}", "expert", e) for k, e in enumerate(split_top(value, ","), 1)]
+            continue
+        if label_value(line, lab["core"]) is not None:
+            in_core = True
+            continue
+        m = re.match(r"^\s+(\d+)\.\s+(.*)$", line)
+        if in_core and m:
+            rows.append((f"{nn}#{m.group(1)}", "core", m.group(2)))
+            continue
+        for key, rid, rtype, sep in (("workflow", "WF", "workflow", None), ("qg", "QG", "quality-gate", ";"),
+                                     ("ap", "AP", "anti-pattern", ";")):
+            value = label_value(line, lab[key])
+            if value is None:
+                continue
+            in_core = False
+            if sep is None:
+                rows.append((f"{nn}.{rid}", rtype, value))
+            else:
+                rows += [(f"{nn}.{rid}.{k}", rtype, v) for k, v in enumerate(split_top(value, sep), 1)]
+            break
+    return rows
+
+
+def parse_master(content, lab):
+    rows = []
+    lines = content.splitlines()
+    in_locks = False
+    load_k = 0
+    for i, line in enumerate(lines):
+        if line.startswith(f"> **{lab['scope']}:**"):
+            rows.append(("AG.SCOPE", "scope", line[2:]))
+        elif line.startswith(f"> **{lab['confirm']}"):
+            nxt = lines[i + 1][2:] if i + 1 < len(lines) and lines[i + 1].startswith("> ") else ""
+            rows.append(("AG.CONF", "confirmation", f"{line[2:]} {nxt}"))
+        elif line.startswith("## ") and "Hard Locks" in line:
+            in_locks = True
+        elif in_locks and line.startswith("> ") and not any(r[0] == "AG.HL.INTRO" for r in rows):
+            rows.append(("AG.HL.INTRO", "hl-intro", line[2:]))
+        elif not in_locks and re.match(r"^\d+\.\s", line):
+            load_k += 1
+            rows.append((f"AG.LOAD.{load_k}", "loading-step", line))
+        elif re.match(r"^\|\s*\d{2}\s*\|", line):
+            nn = re.match(r"^\|\s*(\d{2})", line).group(1)
+            rows.append((f"AG.R{nn}", "routing-row", line.strip("| ")))
+        elif m := re.match(r"^### HL-(\d)\.\s*(.*)$", line):
+            body = next((ln for ln in lines[i + 1:] if ln.strip()), "")
+            rows.append((f"AG.HL-{m.group(1)}", "hard-lock", f"{m.group(2)}: {body}"))
+        elif line.startswith(f"**{lab['order']}:**"):
+            rows.append(("AG.ORDER", "lock-order", line))
+    return rows
+
+
+def parse_prompt(content):
+    rows = []
+    sections = re.split(r"(?m)^## ", content)
+    for sec in sections[1:]:
+        m = re.match(r"([1-6])\.\s*(.*)", sec)
+        if not m:
+            continue
+        heading, _, body = sec.partition("\n")
+        bullets = " ".join(ln.strip("-[] ").strip() for ln in body.splitlines() if ln.strip() and ln.strip() != "---")
+        rows.append((f"PT.{m.group(1)}", "prompt-section", f"{heading.strip()} — {bullets}"))
+    return rows
+
+
+def cmd_inventory(args):
+    langs = [args.lang] if args.lang else ["EN", "VN"]
+    print(f"# Old-item inventory at {args.rev}")
+    for lang in langs:
+        lab = LABELS[lang]
+        master, children, prompt = lang_files(args.rev, lang)
+        rows = []
+        for path in children:
+            rows += parse_child(path, git("show", f"{args.rev}:{path}"), lab)
+        rows += parse_master(git("show", f"{args.rev}:{master}"), lab)
+        rows += parse_prompt(git("show", f"{args.rev}:{prompt}"))
+        print(f"\n## {lang}\n")
+        print("| Old ID | Type | Old text | New location | Status |")
+        print("|---|---|---|---|---|")
+        for rid, rtype, text in rows:
+            print(f"| {rid} | {rtype} | {cell(text)} | | |")
+        counts = {t: sum(1 for r in rows if r[1] == t) for t in TYPE_ORDER}
+        summary = " ".join(f"{t}={n}" for t, n in counts.items() if n)
+        print(f"\nCounts ({lang}): {summary} total={len(rows)}")
+    return 0
+
+
+def measure(text):
+    text = text.replace("\r\n", "\n")
+    return len(text), len(text.encode("utf-8")), round(len(text) / 4)
+
+
+def cmd_sizes(args):
+    print(f"# Typical load size (AGENTS + 01 + 02-backend), before = {args.rev}, after = working tree")
+    print("\n| Lang | When | Files | Chars | UTF-8 bytes | Tokens (estimate, no tokenizer: chars/4) |")
+    print("|---|---|---|---|---|---|")
+    status = 0
+    for lang in ("EN", "VN"):
+        master, children, _ = lang_files(args.rev, lang)
+        before = [master] + [p for p in children if Path(p).name[:2] in ("01", "02")]
+        after = [f"agent-principles/{lang}/{n}" for n in ("AGENTS.master.md", "01-general.md", "02-backend.md")]
+        totals = [0, 0, 0]
+        for path in before:
+            for k, v in enumerate(measure(git("show", f"{args.rev}:{path}"))):
+                totals[k] += v
+        print(f"| {lang} | before | {', '.join(Path(p).name for p in before)} | {totals[0]} | {totals[1]} | {totals[2]} |")
+        missing = [p for p in after if not (REPO / p).is_file()]
+        if missing:
+            print(f"| {lang} | after | missing: {', '.join(missing)} | | | |")
+            status = 1
+            continue
+        totals = [0, 0, 0]
+        for path in after:
+            for k, v in enumerate(measure((REPO / path).read_text(encoding="utf-8"))):
+                totals[k] += v
+        print(f"| {lang} | after | {', '.join(Path(p).name for p in after)} | {totals[0]} | {totals[1]} | {totals[2]} |")
+    return status
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    sub = parser.add_subparsers(dest="command", required=True)
+    inv = sub.add_parser("inventory", help="list every old item at REV")
+    inv.add_argument("--rev", required=True)
+    inv.add_argument("--lang", choices=["EN", "VN"])
+    inv.set_defaults(func=cmd_inventory)
+    siz = sub.add_parser("sizes", help="typical load size before/after")
+    siz.add_argument("--rev", required=True)
+    siz.set_defaults(func=cmd_sizes)
+    args = parser.parse_args(argv)
+    try:
+        return args.func(args)
+    except ReportError as exc:
+        print(f"principles-report: {exc}", file=sys.stderr)
+        return 1
+
+
+if __name__ == "__main__":
+    sys.stdout.reconfigure(encoding="utf-8")
+    sys.exit(main())
