@@ -173,6 +173,18 @@ self_tests() {
   d="$tmp/h4eval"; cp -R "$clean" "$d"
   printf '%s(input);\n' "ev""al" > "$d/run.js"
   assert_exit "H4 bare dynamic eval call still caught by security-scan" nonzero bash "$S" "$d"
+  d="$tmp/h4mongoose"; cp -R "$clean" "$d"
+  printf '%s\n' 'const users = await User.find({ active: true }).exec();' > "$d/users.js"
+  assert_exit "H4 Mongoose query .exec() passes security-scan" zero bash "$S" "$d"
+  d="$tmp/h4cpexec"; cp -R "$clean" "$d"
+  printf '%s\n' "child_process.ex""ec(cmd);" > "$d/run.js"
+  assert_exit "H4 child_process member exec call caught by security-scan" nonzero bash "$S" "$d"
+  d="$tmp/h4cprequire"; cp -R "$clean" "$d"
+  printf '%s\n' "require('child_process').ex""ec(cmd);" > "$d/run.js"
+  assert_exit "H4 exec call on require of child_process caught by security-scan" nonzero bash "$S" "$d"
+  d="$tmp/h4cpsync"; cp -R "$clean" "$d"
+  printf '%s\n' "const out = cp.ex""ecSync(cmd);" > "$d/run.js"
+  assert_exit "H4 execSync call on cp alias caught by security-scan" nonzero bash "$S" "$d"
 
   # setup.sh exit-code contract
   rc=0; bash "$WF_ROOT/commands/setup.sh" "$tmp/does-not-exist" >/dev/null 2>&1 || rc=$?

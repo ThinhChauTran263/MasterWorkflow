@@ -34,10 +34,12 @@ SECRET_PATTERNS=(
   "Hardcoded credential|(pass""wd|pass""word|pass""phrase|sec""ret|api""[_-]?key|access""[_-]?token|auth""[_-]?token|client""[_-]?secret)[\"']?[[:space:]]*[:=][[:space:]]*[\"'][^\"'$%{<[:space:]][^\"']{7,}[\"']"
 )
 CODE_EXT='\.(java|kt|kts|scala|ts|tsx|js|jsx|mjs|cjs|vue|py|go|rs|c|h|cc|cpp|hpp|cs|rb|php|swift|sh|bash|sql|gradle|xml|yml|yaml|properties)$'
-# eval/exec preceded by "." are method calls (RegExp.prototype.exec, Mongoose exec, PyTorch model.eval), not sinks.
+# eval/exec preceded by "." are method calls (RegExp.prototype.exec, Mongoose exec, PyTorch model.eval), not sinks,
+# unless the receiver is Node child_process (or its usual alias cp); execSync exists only there.
 SINK_PATTERNS=(
   "dynamic eval|(^|[^.[:alnum:]_$])e""val[[:space:]]*\("
   "command exec|(^|[^.[:alnum:]_$])(ex""ec|os\.sys""tem)[[:space:]]*\(|Runtime\.getRuntime\(\)\.ex""ec[[:space:]]*\("
+  "node child_process exec|(child_?[Pp]rocess|(^|[^.[:alnum:]_$])cp)[\"']?\)?\.ex""ec(Sync)?[[:space:]]*\(|(^|[^[:alnum:]_$])ex""ecSync[[:space:]]*\("
   "react raw HTML|dangerously""SetInnerHTML"
   "v-html directive|v-ht""ml="
   "innerHTML assignment|\.inner""HTML[[:space:]]*="
